@@ -62,7 +62,8 @@ export function ResultsPage() {
   const axis = useMemo(() => (viable?.length ? buildAxis(viable, query.deadline) : null), [viable, query.deadline]);
 
   const update = (patch: Record<string, string | null>): void => {
-    const next = new URLSearchParams(params);
+    // Read from the address bar: it is already current when updates come faster than renders.
+    const next = new URLSearchParams(window.location.search);
     for (const [k, v] of Object.entries(patch)) {
       if (v === null) next.delete(k);
       else next.set(k, v);
@@ -75,7 +76,8 @@ export function ResultsPage() {
     const step = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0;
     if (!step || !selected) return;
     e.preventDefault();
-    const i = ranked.findIndex((p) => p.id === selected.id);
+    // Focus moves at once while the URL catches up, so count from the focused card.
+    const i = ranked.findIndex((p) => cards.current[p.id] === e.currentTarget);
     const next = ranked[(i + step + ranked.length) % ranked.length];
     update({ plan: next.id });
     cards.current[next.id]?.focus();
@@ -217,7 +219,7 @@ export function ResultsPage() {
               {result.filtered.map((f) => (
                 <li key={f.plan.id} className="grid grid-cols-[1fr_56px] gap-x-6 border-b border-hair py-3 last:border-b-0">
                   <span>{f.plan.title}{f.plan.profile === 'Latest start' && <span className="text-soft">, latest start</span>}</span>
-                  <span className="text-right num text-soft">{percent(f.p)}</span>
+                  <span className="text-right num text-soft">{percent(f.p, 1)}</span>
                   <span className="text-[13px] text-soft">{f.reason}</span>
                 </li>
               ))}

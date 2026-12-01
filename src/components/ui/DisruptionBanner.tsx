@@ -16,7 +16,7 @@ export function FallbackList({ options, deadline, stay, onAccept }: ListProps) {
   return (
     <ul className="border-t border-ink">
       {options.map((o, i) => {
-        const slack = deadline - o.arrive;
+        const slack = deadline - Math.floor(o.arrive);
         return (
           <li key={o.id} className="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-1 border-b border-hair py-3">
             <div className="min-w-0">
@@ -24,7 +24,7 @@ export function FallbackList({ options, deadline, stay, onAccept }: ListProps) {
                 {o.legs.map((l) => (l.mode === 'walk' && o.legs.length > 1 ? null : <ModeTag key={l.id} mode={l.mode} label={legLabel(l)} />))}
               </div>
               <p className="mt-1 text-[13px] leading-5 text-soft">
-                {o.cut ? `From ${o.cut.leg.to.name}: ` : `From ${o.legs[0].from.name}: `}{o.summary}. Arrives <span className="num">{clock(o.arrive)}</span>,{' '}
+                {o.cut ? `From ${o.cut.leg.to.name}: ` : `From ${o.legs[0].from.name}: `}{o.summary}. Expected <span className="num">{clock(o.arrive)}</span>,{' '}
                 {slack >= 0 ? `${duration(slack)} to spare` : `${duration(-slack)} late`}
                 {o.extraFare > 0 ? `, ₹${o.extraFare} more` : o.extraFare < 0 ? `, ₹${-o.extraFare} less` : ''}.
               </p>

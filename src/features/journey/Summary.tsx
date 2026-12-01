@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { percent, signed } from '@/components/ui/kit';
-import { clock, duration, nextOccurrence } from '@/engine/time';
+import { arrivalClock, clock, duration, nextOccurrence } from '@/engine/time';
 import type { Journey } from '@/engine/types';
 import { runsOf } from '@/engine/simulate';
 import { seasonalWeather } from '@/engine/pipeline';
@@ -22,7 +22,7 @@ export function Summary({ journey }: { journey: Journey }) {
   const fare = journey.legs.reduce((s, l) => s + l.fare, 0);
   const date = nextOccurrence(deadline);
   const again = `/results${queryParams({ ...journey.query, date, weather: seasonalWeather(city, date) })}`;
-  const verdict = slack < 0 ? `${duration(-slack)} late` : trip?.outcome === 'saved' ? `A fallback saved it, with ${duration(slack)} to spare` : `On time, with ${duration(slack)} to spare`;
+  const verdict = slack < 0 ? `${duration(Math.ceil(-slack))} late` : trip?.outcome === 'saved' ? `A fallback saved it, with ${duration(slack)} to spare` : `On time, with ${duration(slack)} to spare`;
 
   return (
     <section aria-label="Trip summary">
@@ -41,7 +41,7 @@ export function Summary({ journey }: { journey: Journey }) {
           <tr className="border-b border-hair">
             <th scope="row" className="py-2 text-left font-sans font-normal">Arrival</th>
             <td className="text-right">{clock(planned)}</td>
-            <td className="text-right">{clock(actual)}</td>
+            <td className="text-right">{arrivalClock(actual, deadline)}</td>
             <td className="text-right">{signed(actual - planned, 0)} min</td>
           </tr>
           <tr className="border-b border-hair">

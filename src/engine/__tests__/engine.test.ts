@@ -51,6 +51,7 @@ describe('validation', () => {
     expect(validate(q({ toId: 'hinjawadi' }), now).errors[0].code).toBe('WRONG_CITY');
     expect(validate(q({ fromId: '@28.6100,77.2000' }), now).errors[0].code).toBe('UNSUPPORTED_AREA');
     expect(checkText('mumbai', 'Nashik', 'to')?.code).toBe('UNSUPPORTED_AREA');
+    expect(checkText('mumbai', 'hinjawadi', 'to')?.code).toBe('WRONG_CITY');
     expect(checkText('mumbai', 'vt', 'to')).toBeNull();
     expect(validate(q(), now).ok).toBe(true);
   });
@@ -79,6 +80,7 @@ describe('construction', () => {
         const l = plan.legs[i];
         expect(l.depart).toBeGreaterThanOrEqual(l.ready - 1e-6);
         expect(l.arrive).toBeGreaterThan(l.depart);
+        expect(l.from.id).not.toBe(l.to.id);
         if (i) {
           expect(l.ready).toBeCloseTo(plan.legs[i - 1].arrive, 5);
           expect(l.from.id).toBe(plan.legs[i - 1].to.id);
@@ -228,6 +230,7 @@ describe('live journey', () => {
       expect(ok.legs[ok.legs.length - 1].to.id).toBe('churchgate');
       expect(new Set(ok.legs.map((l) => l.id)).size).toBe(ok.legs.length);
       expect(ok.pending).toBeNull();
+      expect(estimate(ok, t, {}).p).toBeCloseTo(o.p, 6);
     }
     const stay = declineFallback(hit, t);
     expect(stay.legs).toEqual(j.legs);

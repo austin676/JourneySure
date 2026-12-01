@@ -69,7 +69,7 @@ export function filterPlans(plans: RiskedPlan[], deadline: number): { viable: Ri
     if (plan.arrive > deadline) {
       filtered.push({ plan, p, code: 'late', reason: `Leaves ${clock(plan.depart)}, arrives ${clock(plan.arrive)}: ${duration(Math.max(1, plan.arrive - deadline))} after the deadline.` });
     } else if (p < FLOOR) {
-      filtered.push({ plan, p, code: 'floor', reason: `Leaving at ${clock(plan.depart)} reaches the deadline only ${Math.round(p * 100)}% of the time. The floor is ${FLOOR * 100}%.` });
+      filtered.push({ plan, p, code: 'floor', reason: `Leaving at ${clock(plan.depart)} makes the deadline ${(p * 100).toFixed(1)}% of the time. The floor is ${FLOOR * 100}%.` });
     } else viable.push(plan);
   }
   // Two plans on the same lines that differ only in how they reach them are one idea: keep the surer one.

@@ -18,6 +18,13 @@ export function findPlace(city: CityId, text: string): Place | undefined {
   return places.find((p) => p.name.toLowerCase() === t) ?? places.find((p) => p.aliases.some((a) => a.toLowerCase() === t));
 }
 
+/** Looser match for suggesting the other city: the start of a name or alias is enough. */
+function seemsToBeIn(city: CityId, text: string): boolean {
+  const t = text.trim().toLowerCase();
+  if (findPlace(city, t) || t === networks[city].name.toLowerCase()) return true;
+  return t.length >= 4 && networks[city].places.some((p) => [p.name, ...p.aliases].some((n) => n.toLowerCase().startsWith(t)));
+}
+
 /** Resolves a place id, a stop id, or an "@lat,lon" point. */
 export function resolvePoint(city: CityId, id: string): Point | null {
   const net = networks[city];
@@ -39,10 +46,11 @@ export function checkText(city: CityId, text: string, field: 'from' | 'to'): Val
   if (!t) return { code: 'PLACE_MISSING', field, message: `Add a ${which}.` };
   if (findPlace(city, t)) return null;
   const other = OTHER[city];
-  if (findPlace(other, t) || t.toLowerCase() === networks[other].name.toLowerCase()) {
+  // An exact town name wins over a loose match: "Nashik" is the city, not Nashik Phata in Pune.
+  const town = outsideTowns.find((x) => x.toLowerCase() === t.toLowerCase());
+  if (!town && seemsToBeIn(other, t)) {
     return { code: 'WRONG_CITY', field, message: `${t} is in the ${networks[other].name} area. Switch city to plan there.`, suggestCity: other };
   }
-  const town = outsideTowns.find((x) => x.toLowerCase() === t.toLowerCase());
   if (town) return { code: 'UNSUPPORTED_AREA', field, message: `${town} is outside the area we cover. JourneySure plans within Mumbai and Pune.` };
   return { code: 'PLACE_NOT_FOUND', field, message: `No place called "${t}" in ${networks[city].name}. Try a station or a neighbourhood.` };
 }

@@ -171,7 +171,7 @@ const journeySlice: Slice<JourneySlice> = (set, get) => ({
   journey: null,
   learning: null,
   begin: (plan, result) => {
-    const journey = startJourney(plan, result, Date.now().toString(36));
+    const journey = startJourney(plan, result, get().learnedVersion);
     set({ journey, learning: null, t: plan.depart - 1, playing: true, speed: 5, selectedPlan: plan.id, hoverLeg: null });
   },
   disrupt: (type) => {

@@ -327,6 +327,8 @@ function unwind(net: Network, end: Label, point: (id: string) => Point, depart: 
     const id = `${prefix}${legs.length + 1}-${l.lineId || l.mode}`;
     const from = point(l.prev!.node);
     const to = point(l.node);
+    // Setting off from a stop itself: there is nothing to walk.
+    if (l.kind === 'walk' && from.id === to.id) continue;
     const leg: Leg | null =
       l.kind === 'walk' ? walkLeg(id, from, to, t)
       : l.kind === 'ride' ? rideLeg(net, id, l.mode as RoadMode, from, to, t)

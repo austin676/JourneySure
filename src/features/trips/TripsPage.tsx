@@ -4,7 +4,7 @@ import { Button, cx, Drawer, Empty, ModeTag, Segmented } from '@/components/ui/k
 import { PlaceSearch } from '@/components/ui/PlaceSearch';
 import { networks } from '@/data';
 import { seasonalWeather } from '@/engine/pipeline';
-import { clock, duration, nextOccurrence, parseClock, shortDate, WEEKDAYS } from '@/engine/time';
+import { arrivalClock, clock, duration, nextOccurrence, parseClock, shortDate, WEEKDAYS } from '@/engine/time';
 import type { CityId, Outcome, TripRecord, ValidationError } from '@/engine/types';
 import { checkText, findPlace, resolvePoint } from '@/engine/validate';
 import { useStore, type Routine } from '@/store';
@@ -45,7 +45,7 @@ function TripRow({ trip }: { trip: TripRecord }) {
         <span className="min-w-0">
           <span className="block truncate">{trip.fromName} to {trip.toName}</span>
           <span className="text-[13px] text-soft">
-            by <span className="num">{clock(trip.deadline)}</span>, arrived <span className="num">{clock(trip.actualArrive)}</span>, {slack >= 0 ? `${duration(slack)} to spare` : `${duration(Math.max(1, -slack))} late`}
+            by <span className="num">{clock(trip.deadline)}</span>, arrived <span className="num">{arrivalClock(trip.actualArrive, trip.deadline)}</span>, {slack >= 0 ? `${duration(slack)} to spare` : `${duration(Math.ceil(-slack))} late`}
           </span>
         </span>
         <OutcomeTag outcome={trip.outcome} />

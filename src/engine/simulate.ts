@@ -18,9 +18,10 @@ export const DISRUPTIONS: { type: DisruptionType; label: string }[] = [
   { type: 'heavyRain', label: 'Heavy rain' },
 ];
 
-export function startJourney(plan: ScoredPlan, result: SearchResult, startedAt: string): Journey {
+/** `run` tells repeat trips on one plan apart. The same plan, date and run always plays out the same way. */
+export function startJourney(plan: ScoredPlan, result: SearchResult, run: string | number): Journey {
   return {
-    id: `${plan.id}-${startedAt}`,
+    id: `${plan.id}-${result.query.date}-${run}`,
     planId: plan.id,
     query: result.query,
     originName: result.origin.name,
@@ -248,12 +249,15 @@ export function anchorFor(j: Journey, t: number, target: number): Anchor {
   };
 }
 
-function toOption(j: Journey, anchor: Anchor, legs: Leg[], p: number, title = titleOf(legs)): FallbackOption {
+/** Scores the option exactly as the live view will once it is taken, so accepting it never moves the number. */
+function toOption(j: Journey, t: number, learned: Learned, anchor: Anchor, legs: Leg[], title = titleOf(legs)): FallbackOption {
   const sum = (l: Leg[]): number => l.reduce((s, x) => s + x.fare, 0);
-  return {
+  const option: FallbackOption = {
     id: mixKey(legs), title, summary: describe(legs), legs, at: anchor.at, keepLegs: anchor.keep, cut: anchor.cut,
-    arrive: legs[legs.length - 1].arrive, p, extraFare: sum(legs) - sum(j.legs.slice(anchor.keep)),
+    arrive: legs[legs.length - 1].arrive, p: 0, extraFare: sum(legs) - sum(j.legs.slice(anchor.keep)),
   };
+  const taken = estimate(apply(j, option, { at: t, kind: 'info', text: '' }), t, learned);
+  return { ...option, p: taken.p, arrive: taken.eta };
 }
 
 function replan(j: Journey, t: number, target: number, bans: Bans, learned: Learned): FallbackOption[] {
@@ -262,8 +266,9 @@ function replan(j: Journey, t: number, target: number, bans: Bans, learned: Lear
     networks[j.query.city], anchor.from, j.dest, anchor.at, j.query.deadline, bans, liveContext(j, learned),
     `r${j.revision + 1}-`, [mixKey(j.legs.slice(anchor.replaceFrom))], { indexOffset: anchor.keep, startSd: 0.4 },
   )
-    .slice(0, 3)
-    .map((a) => toOption(j, anchor, a.legs, a.p));
+    .map((a) => toOption(j, t, learned, anchor, a.legs))
+    .sort((a, b) => b.p - a.p || a.arrive - b.arrive)
+    .slice(0, 3);
 }
 
 /** Applies a disruption at time t and works out the choices open to the traveller. */
@@ -400,7 +405,10 @@ export function swapChoices(j: Journey, legIndex: number, t: number, learned: Le
   return legSwaps(
     networks[j.query.city], leg, anchor.from, anchor.at, j.legs.slice(legIndex + 1), j.query.deadline,
     liveContext(j, learned), `s${j.revision + 1}-`, anchor.keep, 0.4,
-  ).map((swap) => ({ swap, option: toOption(j, anchor, [...swap.legs, ...swap.rest], swap.p, swap.title) }));
+  ).map((swap) => {
+    const option = toOption(j, t, learned, anchor, [...swap.legs, ...swap.rest], swap.title);
+    return { swap: { ...swap, p: option.p, arrive: option.arrive }, option };
+  });
 }
 export function applySwap(j: Journey, legIndex: number, choice: SwapChoice, t: number): Journey {
   const from = legLabel(j.legs[legIndex]);

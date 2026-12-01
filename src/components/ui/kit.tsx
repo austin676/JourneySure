@@ -5,7 +5,12 @@ import { MODES } from './modes';
 
 export const cx = (...c: (string | false | null | undefined)[]): string => c.filter(Boolean).join(' ');
 export const EASE = [0.22, 0.8, 0.24, 1] as const;
-export const percent = (p: number, digits = 0): string => `${(p * 100).toFixed(digits)}%`;
+/** Odds short of certain never round up to 100%, and slim ones never round down to nothing. */
+export function percent(p: number, digits = 0): string {
+  const step = 10 ** -digits;
+  if (p > 0 && p * 100 < step / 2) return `<${step.toFixed(digits)}%`;
+  return `${(p < 1 ? Math.min(100 - step, p * 100) : 100).toFixed(digits)}%`;
+}
 export const signed = (n: number, digits = 1): string => {
   const v = Number(n.toFixed(digits));
   return v === 0 ? (0).toFixed(digits) : `${v > 0 ? '+' : '−'}${Math.abs(v).toFixed(digits)}`;

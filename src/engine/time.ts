@@ -9,6 +9,8 @@ export function clockSeconds(min: number): string {
   const total = Math.floor((((min % DAY) + DAY) % DAY) * 60);
   return `${clock(min)}:${String(total % 60).padStart(2, '0')}`;
 }
+/** Arrival time for display. A late one rounds up, so it never reads the same as the deadline it missed. */
+export const arrivalClock = (arrive: number, deadline: number): string => clock(arrive > deadline ? Math.ceil(arrive) : arrive);
 export function parseClock(text: string): number | null {
   const m = /^(\d{1,2}):(\d{2})$/.exec(text);
   if (!m) return null;

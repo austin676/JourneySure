@@ -42,7 +42,11 @@ export function TimeScrubber({ label, min, max, value, onChange, minor, major, d
       <input
         type="range" aria-label={label} aria-valuetext={clock(value)} className="scrub absolute inset-0"
         min={min} max={max} step={0.25} value={value} disabled={disabled}
-        onChange={(e) => onChange(Number(e.target.value))}
+        onChange={(e) => {
+          // The last whole step can fall just short of the end, so treat it as the end.
+          const v = Number(e.target.value);
+          onChange(v > max - 0.25 ? max : v);
+        }}
       />
     </div>
   );
