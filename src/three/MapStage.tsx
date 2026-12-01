@@ -192,7 +192,7 @@ export function MapStage({ model, sheet, onPick, className, children }: Props) {
         </div>
       </div>
 
-      <dl className="pointer-events-none absolute right-0 bottom-0 z-10 grid grid-cols-[auto_auto] border-t border-l border-ink bg-white num text-2xs max-md:hidden">
+      <dl className="pointer-events-none absolute right-0 bottom-0 z-10 grid w-[232px] grid-cols-[72px_1fr] border-t border-l border-ink bg-white num text-2xs max-md:hidden">
         {[['Sheet', `${net.sheet}-${sheet}`], ['Datum', datum]].map(([k, v]) => (
           <div key={k} className="col-span-2 grid grid-cols-subgrid border-b border-hair">
             <dt className="px-3 py-1 text-soft">{k}</dt>

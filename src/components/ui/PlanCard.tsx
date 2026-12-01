@@ -40,7 +40,7 @@ export function PlanCard({ plan, axis, selected, hoverLeg, onSelect, onHoverLeg,
           </span>
           <span className="block text-right">
             <span className="num text-[22px] leading-7 tracking-[-0.04em]">{percent(plan.risk.p)}</span>
-            <RiskBar p={plan.risk.p} active={selected} className="mt-1.5" />
+            <RiskBar p={plan.risk.p} className="mt-1.5" />
           </span>
         </span>
         <span className="mt-1 grid grid-cols-[1fr_auto] gap-x-6 px-6 text-[13px] md:px-8">

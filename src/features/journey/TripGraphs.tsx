@@ -36,7 +36,7 @@ export function TripLine({ journey, runs, eta }: { journey: Journey; runs: LegRu
       {gap > 4 && <line x1={x(a)} x2={x(b)} y1="46" y2="46" stroke="#0E1317" strokeWidth={eta > deadline ? 3 : 1} />}
       <text x={x(deadline)} y="2" textAnchor="middle" fontSize="11" className="num fill-ink">{clock(deadline)}</text>
       <text x={Math.min(392, (x(a) + x(b)) / 2)} y="60" textAnchor={x(b) > 340 ? 'end' : 'middle'} fontSize="11" className="fill-soft">
-        {eta <= deadline ? `${duration(deadline - eta)} slack` : `${duration(eta - deadline)} past deadline`}
+        {eta <= deadline ? `${duration(deadline - Math.floor(eta))} slack` : `${duration(Math.max(1, Math.floor(eta) - deadline))} past deadline`}
       </text>
       <line x1={x(start)} x2={x(now)} y1="24" y2="24" stroke="#D6342C" strokeWidth="1.5" />
       <circle cx={x(now)} cy="24" r="6" fill="#D6342C" stroke="#fff" strokeWidth="2" />

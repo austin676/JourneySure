@@ -5,7 +5,14 @@ import { clock, duration } from '@/engine/time';
 import type { FallbackOption, PendingDecision } from '@/engine/types';
 import { Button, EASE, ModeTag, percent } from './kit';
 
-export function FallbackList({ options, deadline, onAccept }: { options: FallbackOption[]; deadline: number; onAccept: (id: string) => void }) {
+interface ListProps {
+  options: FallbackOption[];
+  deadline: number;
+  /** Odds of staying put. Only an option that beats this is recommended. */
+  stay: number;
+  onAccept: (id: string) => void;
+}
+export function FallbackList({ options, deadline, stay, onAccept }: ListProps) {
   return (
     <ul className="border-t border-ink">
       {options.map((o, i) => {
@@ -24,7 +31,7 @@ export function FallbackList({ options, deadline, onAccept }: { options: Fallbac
             </div>
             <div className="flex items-center gap-4">
               <span className="num text-[22px] tracking-[-0.04em]">{percent(o.p)}</span>
-              <Button size="sm" tone={i === 0 ? 'primary' : 'line'} onClick={() => onAccept(o.id)} aria-label={`Switch to ${o.title}, ${percent(o.p)} on time`}>Switch</Button>
+              <Button size="sm" tone={i === 0 && o.p > stay + 0.01 ? 'primary' : 'line'} onClick={() => onAccept(o.id)} aria-label={`Switch to ${o.title}, ${percent(o.p)} on time`}>Switch</Button>
             </div>
           </li>
         );
@@ -63,15 +70,15 @@ export function DisruptionBanner({ pending, deadline, onAccept, onDecline }: Pro
       </div>
       <div className="mt-4">
         {pending.options.length > 0 ? (
-          <FallbackList options={pending.options} deadline={deadline} onAccept={onAccept} />
+          <FallbackList options={pending.options} deadline={deadline} stay={pending.pStay} onAccept={onAccept} />
         ) : (
           <p className="border-y border-ink py-3 text-[13px]">No quicker way on from here. Staying is the best choice.</p>
         )}
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-4">
-        <Button size="sm" onClick={onDecline}>Stay on this plan</Button>
+        <Button size="sm" tone={better ? 'line' : 'primary'} onClick={onDecline}>Stay on this plan</Button>
         <p className="text-[13px] text-soft">
-          Expected <span className="num">{clock(pending.stayArrive)}</span>.{pending.options.length > 0 && !better ? ' None of these beats staying.' : ' The trip clock is paused.'}
+          Expected <span className="num">{clock(pending.stayArrive)}</span>.{pending.options.length > 0 && !better ? ' Staying gives you the best odds.' : ' The trip clock is paused.'}
         </p>
       </div>
     </motion.section>

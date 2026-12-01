@@ -21,6 +21,18 @@ export function unproject(city: CityId, p: XY): LatLon {
   return { lat: c.lat + p.y / KM_LAT, lon: c.lon + p.x / (KM_LAT * Math.cos((c.lat * Math.PI) / 180)) };
 }
 
+/** Rounds a closed outline (Chaikin corner cutting), so the coast reads as surveyed rather than faceted. */
+export function smoothRing(ring: [number, number][], passes = 2): [number, number][] {
+  let pts = ring;
+  for (let k = 0; k < passes; k++) {
+    pts = pts.flatMap(([a, b], i): [number, number][] => {
+      const [c, d] = pts[(i + 1) % pts.length];
+      return [[a * 0.75 + c * 0.25, b * 0.75 + d * 0.25], [a * 0.25 + c * 0.75, b * 0.25 + d * 0.75]];
+    });
+  }
+  return pts;
+}
+
 // ---- what the stage shows -------------------------------------------------
 
 export type StageView = 'hero' | 'plan' | 'journey';

@@ -45,12 +45,12 @@ export function ModeTag({ mode, label, className }: { mode: Mode; label?: string
   );
 }
 
-/** Thin on-time bar. Red is kept for the plan in focus. */
-export function RiskBar({ p, active = false, className }: { p: number; active?: boolean; className?: string }) {
+/** Thin on-time bar. */
+export function RiskBar({ p, className }: { p: number; className?: string }) {
   return (
     <div className={cx('relative h-[3px] w-full bg-hair', className)} role="img" aria-label={`${percent(p)} chance of arriving on time`}>
       <motion.div
-        className={cx('absolute inset-y-0 left-0', active ? 'bg-now' : 'bg-ink')}
+        className="absolute inset-y-0 left-0 bg-ink"
         initial={false}
         animate={{ width: `${p * 100}%` }}
         transition={{ duration: 0.7, ease: EASE }}

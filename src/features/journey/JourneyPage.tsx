@@ -316,7 +316,7 @@ function OpsStrip({ journey, end }: { journey: Journey; end: number }) {
   }, [menu]);
 
   return (
-    <div className="pointer-events-auto border-t border-ink bg-white px-4 pt-3 pb-1 max-md:fixed max-md:inset-x-0 max-md:bottom-14 max-md:z-30 md:absolute md:bottom-0 md:left-0 md:border-r md:right-[232px]">
+    <div className="pointer-events-auto border-t border-ink bg-white px-4 pt-3 pb-1 max-md:fixed max-md:inset-x-0 max-md:bottom-14 max-md:z-30 md:absolute md:bottom-0 md:left-0 md:right-[232px]">
       <div className="flex items-center gap-x-4 gap-y-2 max-sm:gap-x-2">
         <Button size="sm" className="w-[72px]" disabled={locked} onClick={() => setPlaying(!playing)}>{playing ? 'Pause' : 'Play'}</Button>
         <Segmented<1 | 5 | 20>

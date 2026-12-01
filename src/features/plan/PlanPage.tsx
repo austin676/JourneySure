@@ -97,7 +97,7 @@ export function PlanPage() {
 
   return (
     <main className="relative bg-white md:w-[min(560px,48vw)]">
-      <form onSubmit={submit} noValidate className="px-6 pt-8 pb-10 md:min-h-[calc(100dvh-56px)] md:px-8">
+      <form onSubmit={submit} noValidate className="px-6 pt-8 pb-8 md:px-8">
         <h1 className="text-[40px] leading-[44px] font-medium tracking-[-0.035em] text-balance">
           Be at {dest ? dest.name : 'your stop'} by{' '}
           <span className="num tracking-[-0.06em]">{Number.isFinite(draft.deadline) ? clock(draft.deadline) : '--:--'}</span>

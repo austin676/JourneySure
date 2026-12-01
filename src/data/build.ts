@@ -8,6 +8,8 @@ export interface RawLine {
   mode: TransitMode;
   provider: ProviderId;
   stops: string;
+  /** Full track for services that skip stops. Defaults to the stops served. */
+  track?: string;
   speed: number;
   dwell: number;
   headways: number[];
@@ -43,6 +45,7 @@ export function buildNetwork(raw: RawCity): Network {
     mode: l.mode,
     provider: l.provider,
     stops: l.stops.split(' '),
+    track: (l.track ?? l.stops).split(' '),
     speedKmh: l.speed,
     dwellMin: l.dwell,
     headways: l.headways,
@@ -61,7 +64,10 @@ export function buildNetwork(raw: RawCity): Network {
     const at = { lat: Number(lat), lon: Number(lon) };
     stops[id] = { id, name, ...at, mode: modeOf[id], noAutos: raw.noAutosAt(at) };
   }
-  for (const l of lines) for (const s of l.stops) if (!stops[s]) throw new Error(`Line ${l.id} refers to unknown stop ${s}`);
+  for (const l of lines) {
+    for (const s of [...l.stops, ...l.track]) if (!stops[s]) throw new Error(`Line ${l.id} refers to unknown stop ${s}`);
+    if (l.track.filter((s) => l.stops.includes(s)).join() !== l.stops.join()) throw new Error(`Line ${l.id} has a track that does not match its stops`);
+  }
 
   const all = Object.values(stops);
   const walkLinks: Network['walkLinks'] = {};

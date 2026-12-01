@@ -13,7 +13,7 @@ export function NetworkClock() {
   const setT = useStore((s) => s.setNetT);
   const count = vehiclesAt(networks[city], minute).length;
   return (
-    <div className="absolute bottom-0 left-0 z-10 w-full border-t border-ink bg-white px-4 pt-2 pb-1 md:right-[232px] md:w-auto md:border-r lg:right-auto lg:w-[min(560px,calc(100%-260px))]">
+    <div className="absolute bottom-0 left-0 z-10 w-full border-t border-ink bg-white px-4 pt-2 pb-1 md:right-[232px] md:w-auto">
       <div className="flex items-baseline justify-between gap-4">
         <p className="text-[13px]">
           <span className="num">{clock(minute)}</span>

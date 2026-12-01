@@ -1,6 +1,6 @@
-import { Html, Line, PerformanceMonitor } from '@react-three/drei';
+import { Line, PerformanceMonitor } from '@react-three/drei';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import * as THREE from 'three';
 import { MODES } from '@/components/ui/modes';
 import { networks } from '@/data';
@@ -10,24 +10,25 @@ import { vehiclesAt, type LiveVehicle } from '@/engine/schedule';
 import { positionAt } from '@/engine/simulate';
 import type { CityId, LatLon, Leg, Stop } from '@/engine/types';
 import { useStore } from '@/store';
-import { control, currentTime, damp, frameOf, prefersReducedMotion, project, unproject, type Hud, type RendererProps, type StageModel } from './view';
+import { control, currentTime, damp, frameOf, prefersReducedMotion, project, smoothRing, unproject, type Hud, type RendererProps, type StageModel } from './view';
 
 /** World units are kilometres: x east, z south, y up (heights are exaggerated). */
 const at = (city: CityId, p: LatLon, y = 0): THREE.Vector3 => {
   const { x, y: n } = project(city, p);
   return new THREE.Vector3(x, y, -n);
 };
+const closed = <T,>(ring: T[]): T[] => [...ring, ring[0]];
 const ll = ([lat, lon]: [number, number]): LatLon => ({ lat, lon });
 const INK = '#0E1317';
 const RED = '#D6342C';
-const Y_BUS = 0.03;
+const Y_BUS = 0.05;
 const Y_RAIL = 0.07;
 const Y_METRO = 0.2;
 const yOf = (mode: string): number => (mode === 'metro' ? Y_METRO : mode === 'rail' ? Y_RAIL : Y_BUS);
 
 // ---- city blocks ----------------------------------------------------------
 
-const CELL = 0.3;
+const CELL = 0.25;
 const TILT: Record<CityId, number> = { mumbai: -0.16, pune: 0.28 };
 
 function segmentDistance(x: number, z: number, a: THREE.Vector3, b: THREE.Vector3): number {
@@ -77,7 +78,7 @@ function buildBlocks(city: CityId): THREE.Matrix4[] {
       let ds = Infinity;
       for (const s of list) ds = Math.min(ds, Math.hypot(s.x - x, s.z - z));
       const density = Math.exp(-ds / 0.95);
-      if (roll > density * 1.25) continue;
+      if (roll > density * 1.5) continue;
       const p = unproject(city, { x, y: -z });
       if (net.geo.land.length && !net.geo.land.some((poly) => inPolygon(p.lat, p.lon, poly))) continue;
       if (clear.some((c) => segmentDistance(x, z, c.a, c.b) < c.r)) continue;
@@ -147,7 +148,7 @@ function Blocks({ city, quiet }: { city: CityId; quiet: boolean }) {
 
 // ---- ground ---------------------------------------------------------------
 
-const groundShader = (hatch: boolean): THREE.ShaderMaterial =>
+const groundShader = (hatch: boolean, spacing = 0.5, ink = 0.17): THREE.ShaderMaterial =>
   new THREE.ShaderMaterial({
     vertexShader: /* glsl */ `
       varying vec3 vPos; varying float vDist;
@@ -162,19 +163,47 @@ const groundShader = (hatch: boolean): THREE.ShaderMaterial =>
       varying vec3 vPos; varying float vDist;
       float rule(float v) { float w = fwidth(v); return (1.0 - smoothstep(0.0, w * 1.2, abs(fract(v - 0.5) - 0.5))) * (1.0 - smoothstep(0.25, 0.6, w)); }
       void main() {
-        float a = ${hatch ? 'rule(vPos.z / 0.4) * 0.26' : 'max(rule(vPos.x), rule(vPos.z)) * 0.08'};
+        float a = ${hatch ? `rule(vPos.z / ${spacing.toFixed(3)}) * ${ink.toFixed(3)}` : 'max(rule(vPos.x), rule(vPos.z)) * 0.08'};
         a *= 1.0 - smoothstep(40.0, 95.0, vDist);
         gl_FragColor = vec4(mix(vec3(1.0), vec3(0.055, 0.075, 0.09), a), 1.0);
       }`,
   });
 const landMaterial = groundShader(false);
 const seaMaterial = groundShader(true);
+const riverMaterial = groundShader(true, 0.09, 0.4);
+riverMaterial.side = THREE.DoubleSide;
+
+const RIVER_WIDTH = 0.26;
+/** A flat strip along the river, plus its two banks. */
+function riverShape(centre: THREE.Vector3[]): { strip: THREE.BufferGeometry; banks: [THREE.Vector3[], THREE.Vector3[]] } {
+  const left: THREE.Vector3[] = [];
+  const right: THREE.Vector3[] = [];
+  centre.forEach((p, i) => {
+    const a = centre[Math.max(0, i - 1)];
+    const b = centre[Math.min(centre.length - 1, i + 1)];
+    const len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+    const nx = (-(b.z - a.z) / len) * (RIVER_WIDTH / 2);
+    const nz = ((b.x - a.x) / len) * (RIVER_WIDTH / 2);
+    left.push(new THREE.Vector3(p.x + nx, 0.03, p.z + nz));
+    right.push(new THREE.Vector3(p.x - nx, 0.03, p.z - nz));
+  });
+  const xyz: number[] = [];
+  const index: number[] = [];
+  left.forEach((l, i) => {
+    xyz.push(l.x, 0.02, l.z, right[i].x, 0.02, right[i].z);
+    if (i) index.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i - 1, 2 * i + 1, 2 * i);
+  });
+  const strip = new THREE.BufferGeometry();
+  strip.setAttribute('position', new THREE.Float32BufferAttribute(xyz, 3));
+  strip.setIndex(index);
+  return { strip, banks: [left, right] };
+}
 
 function Ground({ city }: { city: CityId }) {
   const { geo } = networks[city];
   const coastal = geo.land.length > 0;
   const shapes = useMemo(
-    () => geo.land.map((poly) => new THREE.Shape(poly.map((p) => {
+    () => geo.land.map((poly) => new THREE.Shape(smoothRing(poly).map((p) => {
       const { x, y } = project(city, ll(p));
       return new THREE.Vector2(x, y);
     }))),
@@ -182,9 +211,11 @@ function Ground({ city }: { city: CityId }) {
   );
   const curve = (pts: [number, number][], y: number): THREE.Vector3[] =>
     new THREE.CatmullRomCurve3(pts.map((p) => at(city, ll(p), y)), false, 'centripetal').getPoints(pts.length * 5);
+  const rivers = useMemo(() => geo.rivers.map((r) => riverShape(curve(r, 0))), [geo]);
+  useEffect(() => () => rivers.forEach((r) => r.strip.dispose()), [rivers]);
   return (
     <group>
-      <mesh rotation-x={-Math.PI / 2} position-y={coastal ? -0.04 : 0} material={coastal ? seaMaterial : landMaterial} raycast={() => null}>
+      <mesh rotation-x={-Math.PI / 2} position-y={coastal ? -0.12 : 0} material={coastal ? seaMaterial : landMaterial} raycast={() => null}>
         <planeGeometry args={[260, 260]} />
       </mesh>
       {coastal && (
@@ -193,21 +224,16 @@ function Ground({ city }: { city: CityId }) {
         </mesh>
       )}
       {geo.land.map((poly, i) => (
-        <Line key={`${city}-l${i}`} points={[...poly, poly[0]].map((p) => at(city, ll(p), 0.012))} color={INK} lineWidth={1.4} raycast={() => null} />
+        <Line key={`${city}-l${i}`} points={closed(smoothRing(poly)).map((p) => at(city, ll(p), 0.03))} color={INK} lineWidth={1.4} raycast={() => null} />
       ))}
-      {geo.rivers.map((r, i) => (
+      {rivers.map((r, i) => (
         <group key={`${city}-r${i}`}>
-          <Line points={curve(r, 0.008)} color={INK} worldUnits lineWidth={0.3} transparent opacity={0.55} raycast={() => null} />
-          <Line points={curve(r, 0.014)} color="#ffffff" worldUnits lineWidth={0.25} raycast={() => null} />
+          <mesh geometry={r.strip} material={riverMaterial} raycast={() => null} />
+          {r.banks.map((bank, k) => <Line key={k} points={bank} color={INK} lineWidth={1.1} raycast={() => null} />)}
         </group>
       ))}
       {geo.roads.map((r) => (
-        <Line key={`${city}-${r.name}`} points={curve(r.path, 0.018)} color={INK} lineWidth={1} transparent opacity={0.4} raycast={() => null} />
-      ))}
-      {geo.labels.map((l) => (
-        <Html key={`${city}-${l.text}`} position={at(city, ll(l.at), 0.02)} center zIndexRange={[4, 0]} style={{ pointerEvents: 'none' }}>
-          <span className="eyebrow whitespace-nowrap" style={{ letterSpacing: '0.16em', fontSize: 10 }}>{l.text}</span>
-        </Html>
+        <Line key={`${city}-${r.name}`} points={curve(r.path, 0.04)} color={INK} lineWidth={1} transparent opacity={0.4} raycast={() => null} />
       ))}
     </group>
   );
@@ -219,8 +245,8 @@ function Tracks({ city, quiet }: { city: CityId; quiet: boolean }) {
   const net = networks[city];
   const tubes = useMemo(
     () => net.lines.filter((l) => l.mode !== 'bus').map((l) => {
-      const path = new THREE.CatmullRomCurve3(l.stops.map((s) => at(city, net.stops[s], yOf(l.mode))), false, 'centripetal', 0.2);
-      return { line: l, geometry: new THREE.TubeGeometry(path, l.stops.length * 8, l.mode === 'rail' ? 0.045 : 0.035, 5) };
+      const path = new THREE.CatmullRomCurve3(l.track.map((s) => at(city, net.stops[s], yOf(l.mode))), false, 'centripetal', 0.2);
+      return { line: l, geometry: new THREE.TubeGeometry(path, l.track.length * 8, l.mode === 'rail' ? 0.04 : 0.03, 5) };
     }),
     [city, net],
   );
@@ -253,7 +279,7 @@ function Stops({ city, hud, onPick }: { city: CityId; hud: Hud; onPick: (id: str
     if (!mesh) return;
     for (let i = 0; i < list.length; i++) {
       // Hold a roughly constant size on screen.
-      const s = camera.position.distanceTo(pos[i]) * (list[i].mode === 'bus' ? 0.0026 : 0.0038) * (hover.current === i ? 1.8 : 1);
+      const s = camera.position.distanceTo(pos[i]) * (list[i].mode === 'bus' ? 0.0011 : 0.0021) * (hover.current === i ? 2.6 : 1);
       scratch.position.copy(pos[i]);
       scratch.rotation.set(0, 0, 0);
       scratch.scale.set(s, s * 0.5, s);
@@ -313,8 +339,8 @@ function Vehicles({ city, live, quiet }: { city: CityId; live: boolean; quiet: b
       const b = project(city, { lat: v.toLat, lon: v.toLon });
       scratch.position.set(a.x, yOf(mode) + 0.08, -a.y);
       scratch.rotation.set(0, Math.atan2(b.y - a.y, b.x - a.x), 0);
-      const s = Math.max(0.5, Math.min(1.6, camera.position.distanceTo(scratch.position) * 0.04));
-      scratch.scale.set((mode === 'bus' ? 0.15 : 0.36) * s, 0.09 * s, 0.085 * s);
+      const s = Math.max(0.45, Math.min(1.1, camera.position.distanceTo(scratch.position) * 0.022));
+      scratch.scale.set((mode === 'bus' ? 0.12 : 0.26) * s, 0.08 * s, 0.07 * s);
       scratch.updateMatrix();
       mesh.setMatrixAt(i, scratch.matrix);
     }
@@ -382,11 +408,11 @@ function Routes({ model }: { model: StageModel }) {
   );
 }
 
-function Pin({ city, p, label }: { city: CityId; p: LatLon; label: string }) {
+function Pin({ city, p }: { city: CityId; p: LatLon }) {
   const ref = useRef<THREE.Group>(null);
   const base = useMemo(() => at(city, p), [city, p]);
   useFrame(({ camera }) => {
-    const s = Math.max(0.35, camera.position.distanceTo(base) * 0.045);
+    const s = pinHeight(camera.position.distanceTo(base));
     ref.current?.scale.set(s, s, s);
   });
   return (
@@ -400,9 +426,6 @@ function Pin({ city, p, label }: { city: CityId; p: LatLon; label: string }) {
           <cylinderGeometry args={[0.07, 0.07, 0.02, 20]} />
           <meshBasicMaterial color={INK} depthTest={false} transparent />
         </mesh>
-        <Html position={[0, 1, 0]} zIndexRange={[8, 5]} style={{ pointerEvents: 'none', transform: 'translate(-1px,-100%)' }}>
-          <span className="block border border-ink bg-white px-2 text-[13px] leading-6 whitespace-nowrap text-ink">{label}</span>
-        </Html>
       </group>
     </group>
   );
@@ -524,9 +547,43 @@ function Rig({ model, hud }: { model: StageModel; hud: Hud }) {
     const az = c.azimuth + c.px * 0.045;
     const po = Math.min(1.25, Math.max(0.01, c.polar + c.py * 0.03));
     camera.position.set(c.x + c.dist * Math.sin(po) * Math.sin(az), c.dist * Math.cos(po), c.z + c.dist * Math.sin(po) * Math.cos(az));
+    // A near plane that scales with distance keeps thin layers from flickering.
+    const near = Math.max(0.1, c.dist * 0.12);
+    if (Math.abs(camera.near - near) > near * 0.05) {
+      camera.near = near;
+      camera.far = c.dist * 6 + 80;
+      camera.updateProjectionMatrix();
+    }
     camera.up.set(0, 1, 0);
     camera.lookAt(c.x, 0, c.z);
     if (c.tick++ % 10 === 0) hud.scale((2 * c.dist * reach) / size.height);
+  });
+  return null;
+}
+
+interface LabelSpec {
+  key: string;
+  text: string;
+  at: LatLon;
+  pin: boolean;
+}
+const pinHeight = (distance: number): number => Math.max(0.35, distance * 0.045);
+
+/** Moves the DOM labels to their projected positions each frame. */
+function LabelTracker({ city, labels, nodes }: { city: CityId; labels: LabelSpec[]; nodes: RefObject<Map<string, HTMLSpanElement>> }) {
+  const base = useMemo(() => labels.map((l) => at(city, l.at)), [city, labels]);
+  useFrame(({ camera, size }) => {
+    labels.forEach((l, i) => {
+      const el = nodes.current.get(l.key);
+      if (!el) return;
+      tmp.copy(base[i]);
+      if (l.pin) tmp.y = pinHeight(camera.position.distanceTo(tmp));
+      tmp.project(camera);
+      const x = (tmp.x * 0.5 + 0.5) * size.width;
+      const y = (0.5 - tmp.y * 0.5) * size.height;
+      el.style.visibility = tmp.z < 1 ? 'visible' : 'hidden';
+      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(${l.pin ? '-1px, -100%' : '-50%, -50%'})`;
+    });
   });
   return null;
 }
@@ -566,7 +623,18 @@ export default function Scene({ model, hud, onPick, onFail }: RendererProps & { 
   }, []);
   const { city, live } = model;
   const quiet = model.routes.length > 0;
+  const nodes = useRef(new Map<string, HTMLSpanElement>());
+  const { origin, dest } = model;
+  const labels = useMemo<LabelSpec[]>(
+    () => [
+      ...networks[city].geo.labels.map((l) => ({ key: l.text, text: l.text, at: ll(l.at), pin: false })),
+      ...(origin ? [{ key: '@from', text: origin.name, at: origin, pin: true }] : []),
+      ...(dest ? [{ key: '@to', text: dest.name, at: dest, pin: true }] : []),
+    ],
+    [city, origin, dest],
+  );
   return (
+    <>
     <Canvas
       dpr={dpr}
       frameloop={awake ? 'always' : 'never'}
@@ -595,10 +663,27 @@ export default function Scene({ model, hud, onPick, onFail }: RendererProps & { 
       <Vehicles city={city} live={live} quiet={quiet} />
       <Stops city={city} hud={hud} onPick={onPick} />
       <Routes model={model} />
-      {model.origin && <Pin city={city} p={model.origin} label={model.origin.name} />}
-      {model.dest && <Pin city={city} p={model.dest} label={model.dest.name} />}
+      {model.origin && <Pin city={city} p={model.origin} />}
+      {model.dest && <Pin city={city} p={model.dest} />}
       {live && <Traveller city={city} />}
       <CursorPlane city={city} hud={hud} />
+      <LabelTracker city={city} labels={labels} nodes={nodes} />
     </Canvas>
+    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      {labels.map((l) => (
+        <span
+          key={l.key}
+          ref={(el) => {
+            if (el) nodes.current.set(l.key, el);
+            else nodes.current.delete(l.key);
+          }}
+          className={l.pin ? 'absolute top-0 left-0 border border-ink bg-white px-2 text-[13px] leading-6 whitespace-nowrap' : 'absolute top-0 left-0 eyebrow whitespace-nowrap'}
+          style={{ visibility: 'hidden', ...(l.pin ? {} : { letterSpacing: '0.16em', fontSize: 10 }) }}
+        >
+          {l.text}
+        </span>
+      ))}
+    </div>
+    </>
   );
 }

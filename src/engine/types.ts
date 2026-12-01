@@ -29,6 +29,8 @@ export interface Line {
   mode: TransitMode;
   provider: ProviderId;
   stops: string[];
+  /** Every stop the track passes, including ones this service skips. Gives the line its shape. */
+  track: string[];
   speedKmh: number;
   dwellMin: number;
   /** Minutes between vehicles for each hour of the day; 0 means no service. */

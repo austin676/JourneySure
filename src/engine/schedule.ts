@@ -1,6 +1,6 @@
-import { km } from './geo';
+import { along, pathLength } from './geo';
 import { hash } from './rng';
-import type { Line, Network } from './types';
+import type { LatLon, Line, Network } from './types';
 
 const DETOUR = { rail: 1.08, metro: 1.08, bus: 1.28 } as const;
 
@@ -25,6 +25,8 @@ interface Timetable {
   offsets: [number[], number[]];
   /** Distance from the first stop, km along the line. */
   chain: [number[], number[]];
+  /** Track shape from each stop to the next. */
+  hops: [LatLon[][], LatLon[][]];
   departures: [number[], number[]];
 }
 const cache = new WeakMap<Line, Timetable>();
@@ -32,15 +34,18 @@ const cache = new WeakMap<Line, Timetable>();
 export function timetable(net: Network, line: Line): Timetable {
   const hit = cache.get(line);
   if (hit) return hit;
-  const build = (ids: string[]) => {
+  const build = (ids: string[], track: string[]) => {
     const off = [0];
     const dist = [0];
+    const hops: LatLon[][] = [];
     for (let i = 1; i < ids.length; i++) {
-      const d = km(net.stops[ids[i - 1]], net.stops[ids[i]]) * DETOUR[line.mode];
+      const hop = track.slice(track.indexOf(ids[i - 1]), track.indexOf(ids[i]) + 1).map((s) => ({ lat: net.stops[s].lat, lon: net.stops[s].lon }));
+      hops.push(hop);
+      const d = pathLength(hop) * DETOUR[line.mode];
       dist.push(dist[i - 1] + d);
       off.push(off[i - 1] + (d / line.speedKmh) * 60 + line.dwellMin);
     }
-    return { off, dist };
+    return { off, dist, hops };
   };
   const departures = (dir: number): number[] => {
     const out: number[] = [];
@@ -60,12 +65,13 @@ export function timetable(net: Network, line: Line): Timetable {
     return out;
   };
   const back = [...line.stops].reverse();
-  const a = build(line.stops);
-  const b = build(back);
+  const a = build(line.stops, line.track);
+  const b = build(back, [...line.track].reverse());
   const made: Timetable = {
     order: [line.stops, back],
     offsets: [a.off, b.off],
     chain: [a.dist, b.dist],
+    hops: [a.hops, b.hops],
     departures: [departures(0), departures(1)],
   };
   cache.set(line, made);
@@ -119,8 +125,7 @@ export function vehiclesAt(net: Network, min: number, out: LiveVehicle[] = []): 
   for (const line of net.lines) {
     const tt = timetable(net, line);
     for (const dir of [0, 1] as const) {
-      const order = tt.order[dir];
-      const last = order.length - 1;
+      const last = tt.order[dir].length - 1;
       for (const run of tt.departures[dir]) {
         if (run > min) break;
         if (run + tt.offsets[dir][last] * 1.7 < min || callTime(net, line, dir, run, last) < min) continue;
@@ -128,10 +133,11 @@ export function vehiclesAt(net: Network, min: number, out: LiveVehicle[] = []): 
           const t1 = callTime(net, line, dir, run, i);
           if (t1 < min) continue;
           const t0 = callTime(net, line, dir, run, i - 1);
-          const a = net.stops[order[i - 1]];
-          const b = net.stops[order[i]];
-          const f = t1 === t0 ? 0 : (min - t0) / (t1 - t0);
-          out.push({ lineId: line.id, lat: a.lat + (b.lat - a.lat) * f, lon: a.lon + (b.lon - a.lon) * f, toLat: b.lat, toLon: b.lon });
+          const hop = tt.hops[dir][i - 1];
+          const f = t1 === t0 ? 0 : Math.min(0.99, (min - t0) / (t1 - t0));
+          const here = along(hop, f);
+          const next = along(hop, f + 0.01);
+          out.push({ lineId: line.id, lat: here.lat, lon: here.lon, toLat: next.lat, toLon: next.lon });
           break;
         }
       }

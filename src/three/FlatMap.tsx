@@ -6,7 +6,7 @@ import { vehiclesAt } from '@/engine/schedule';
 import { positionAt } from '@/engine/simulate';
 import type { CityId, LatLon } from '@/engine/types';
 import { useStore } from '@/store';
-import { control, currentTime, damp, frameOf, prefersReducedMotion, project, unproject, type RendererProps } from './view';
+import { control, currentTime, damp, frameOf, prefersReducedMotion, project, smoothRing, unproject, type RendererProps } from './view';
 
 function pathOf(city: CityId, pts: LatLon[], close = false): string {
   return pts.map((p, i) => {
@@ -153,7 +153,7 @@ export default function FlatMap({ model, hud, onPick }: RendererProps) {
         <>
           <rect x="-80" y="-80" width="160" height="160" fill="url(#sea)" />
           {net.geo.land.map((poly, i) => (
-            <path key={i} d={pathOf(city, poly.map(ll), true)} {...stroke} fill="#fff" stroke="#0E1317" strokeWidth={1.25} />
+            <path key={i} d={pathOf(city, smoothRing(poly).map(ll), true)} {...stroke} fill="#fff" stroke="#0E1317" strokeWidth={1.25} />
           ))}
         </>
       )}
@@ -177,7 +177,7 @@ export default function FlatMap({ model, hud, onPick }: RendererProps) {
       <g opacity={faded ? 0.28 : 1} style={{ transition: 'opacity .6s' }}>
         {net.lines.map((l) => (
           <path
-            key={l.id} d={pathOf(city, l.stops.map((s) => net.stops[s]))} {...stroke}
+            key={l.id} d={pathOf(city, l.track.map((s) => net.stops[s]))} {...stroke}
             stroke={faded ? '#0E1317' : MODES[l.mode].color}
             strokeWidth={l.mode === 'bus' ? 1 : 2} strokeDasharray={l.mode === 'bus' ? '5 3' : undefined}
           />
