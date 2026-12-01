@@ -307,6 +307,8 @@ export interface FallbackOption {
   summary: string;
   /** New legs that replace everything after the kept ones. */
   legs: Leg[];
+  /** When the first new leg can begin. */
+  at: number;
   /** Number of current legs kept, counting a shortened one. */
   keepLegs: number;
   /** Set when the last kept leg is cut short. */
@@ -341,6 +343,8 @@ export interface Journey {
   holds: Hold[];
   /** Pinned departure and moving time for legs cut short by a re-plan. */
   pinned: Record<string, { depart: number; move: number }>;
+  /** Earliest start for legs added by a re-plan. */
+  notBefore: Record<string, number>;
   disruptions: Disruption[];
   /** Observed delay on legs that were later replaced. */
   abandoned: { leg: Leg; delay: number }[];

@@ -31,6 +31,7 @@ export function startJourney(plan: ScoredPlan, result: SearchResult, startedAt: 
     weather: result.query.weather,
     holds: [],
     pinned: {},
+    notBefore: {},
     disruptions: [],
     abandoned: [],
     events: [{ at: plan.depart, kind: 'info', text: `Left ${result.origin.name} on ${plan.title}.` }],
@@ -72,6 +73,7 @@ export function runsOf(j: Journey): LegRun[] {
   const out: LegRun[] = [];
   let cur = j.depart;
   j.legs.forEach((leg, i) => {
+    cur = Math.max(cur, j.notBefore[leg.id] ?? cur);
     const model = legDelay(leg, positionOf(j.legs, i), ctx);
     const noise = Math.min(gammaDraw(model.mean * 0.8, model.sd * 0.7, rng(`${j.id}:${leg.id}`)), model.mean + 1.4 * model.sd);
     const mine = j.holds.filter((h) => h.legId === leg.id);
@@ -249,7 +251,7 @@ export function anchorFor(j: Journey, t: number, target: number): Anchor {
 function toOption(j: Journey, anchor: Anchor, legs: Leg[], p: number, title = titleOf(legs)): FallbackOption {
   const sum = (l: Leg[]): number => l.reduce((s, x) => s + x.fare, 0);
   return {
-    id: mixKey(legs), title, summary: describe(legs), legs, keepLegs: anchor.keep, cut: anchor.cut,
+    id: mixKey(legs), title, summary: describe(legs), legs, at: anchor.at, keepLegs: anchor.keep, cut: anchor.cut,
     arrive: legs[legs.length - 1].arrive, p, extraFare: sum(legs) - sum(j.legs.slice(anchor.keep)),
   };
 }
@@ -341,6 +343,7 @@ function apply(j: Journey, option: FallbackOption, event: JourneyEvent): Journey
     ...j,
     legs,
     pinned: option.cut ? { ...j.pinned, [cutId!]: { depart: option.cut.depart, move: option.cut.move } } : j.pinned,
+    notBefore: option.legs.length ? { ...j.notBefore, [option.legs[0].id]: option.at } : j.notBefore,
     holds: j.holds.filter((h) => ids.has(h.legId) && !(h.legId === cutId && h.at !== undefined && h.at >= cutEnds - 0.01)),
     abandoned: [
       ...j.abandoned,
