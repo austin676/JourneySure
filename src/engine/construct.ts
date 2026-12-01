@@ -368,6 +368,12 @@ export function trimStart(net: Network, legs: Leg[]): Leg[] {
   return [moved, { ...boarding, ready: moved.arrive }, ...legs.slice(2)];
 }
 
+/** Tells a station from the area it is named after, e.g. "Thane" to "Thane station". */
+function endName(p: Point, other: Point): string {
+  return p.name === other.name && 'mode' in p ? `${p.name} station` : p.name;
+}
+export const fromName = (l: Leg): string => endName(l.from, l.to);
+export const toName = (l: Leg): string => endName(l.to, l.from);
 export const legLabel = (l: Leg): string => l.lineCode ?? MODE_NAME[l.mode];
 /** The sequence of vehicles used; two plans with the same mix count as the same idea. */
 export const mixKey = (legs: Leg[]): string =>

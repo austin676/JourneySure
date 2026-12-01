@@ -145,7 +145,8 @@ export function ResultsPage() {
           </Empty>
         </div>
       ) : (
-        <section aria-label="Journeys" className="relative border-t border-ink">
+        <section aria-label="Journeys" className="border-t border-ink">
+          <div className="relative">
           {/* Time axis shared by every plan, with the deadline as its datum. */}
           <div className="relative mx-6 h-8 md:mx-8" aria-hidden="true">
             {ticks.map((t) => (
@@ -172,6 +173,7 @@ export function ResultsPage() {
                 </div>
               </motion.div>
             ))}
+          </div>
           </div>
 
           <div id="plan-detail" role="tabpanel" aria-labelledby={`plan-${selected.id}`} className="sticky bottom-0 z-20 flex flex-wrap items-center gap-x-6 gap-y-2 border-y border-ink bg-white px-6 py-4 max-md:bottom-14 md:px-8">
@@ -232,7 +234,7 @@ export function ResultsPage() {
           <Drawer open={!!compareA && !!compareB} onClose={() => update({ compare: null })} title="Compare two plans" wide>
             {compareA && compareB && (
               <ComparePanel
-                plans={ranked} a={compareA} b={compareB} axis={axis}
+                plans={ranked} a={compareA} b={compareB} axis={axis} deadline={query.deadline}
                 onPick={(side, id) => update({ compare: side === 'a' ? `${id},${compareB.id}` : `${compareA.id},${id}` })}
               />
             )}

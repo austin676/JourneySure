@@ -17,6 +17,8 @@ interface Props {
 
 export function PlanCard({ plan, axis, selected, hoverLeg, onSelect, onHoverLeg, onKeyDown, buttonRef }: Props) {
   const n = plan.backups.length;
+  // A backup that cannot make the deadline still helps, but it should not read as a safety net.
+  const inTime = plan.backups.filter((b) => b.p >= 0.1).length;
   return (
     <div className="relative">
       {selected && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-ink" />}
@@ -45,7 +47,7 @@ export function PlanCard({ plan, axis, selected, hoverLeg, onSelect, onHoverLeg,
         </span>
         <span className="mt-1 grid grid-cols-[1fr_auto] gap-x-6 px-6 text-[13px] md:px-8">
           <span className="truncate text-soft">{plan.risk.mainRisk}</span>
-          <span>{n} {n === 1 ? 'backup' : 'backups'} ready</span>
+          <span>{inTime ? `${inTime} ${inTime === 1 ? 'backup' : 'backups'} ready` : n ? `${n} ${n === 1 ? 'backup' : 'backups'} ready, late` : 'no backup'}</span>
         </span>
       </button>
       <div className="mx-6 md:mx-8" onClick={onSelect}>

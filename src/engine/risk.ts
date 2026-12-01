@@ -276,7 +276,7 @@ function reasonFor(id: FactorId, legs: Leg[], delays: LegDelay[], ctx: RiskConte
       const value = ctx.learned[leg.corridor] ?? rows[0];
       const part = delays[worst].parts.history ?? 0;
       const direction = part < 0 ? 'less' : 'more';
-      return `${plural(value.n, 'recorded trip')} on ${value.name} averaged ${mins(value.ema)} of delay, so this estimate carries ${mins(Math.abs(part))} ${direction} than the standard one.`;
+      return `${plural(value.n, 'recorded trip')} on ${value.name}. Weighted to the latest, they run ${mins(value.ema)} late, so this estimate allows ${mins(Math.abs(part))} ${direction} than the timetable alone.`;
     }
   }
 }

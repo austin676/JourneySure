@@ -72,6 +72,16 @@ export function filterPlans(plans: RiskedPlan[], deadline: number): { viable: Ri
       filtered.push({ plan, p, code: 'floor', reason: `Leaving at ${clock(plan.depart)} reaches the deadline only ${Math.round(p * 100)}% of the time. The floor is ${FLOOR * 100}%.` });
     } else viable.push(plan);
   }
+  // Two plans on the same lines that differ only in how they reach them are one idea: keep the surer one.
+  const lines = (p: RiskedPlan): string => p.legs.flatMap((l) => l.lineId ?? []).join('>');
+  for (const plan of [...viable].sort((a, b) => a.risk.p - b.risk.p)) {
+    if (viable.length <= 3) break;
+    const key = lines(plan);
+    const twin = key.includes('>') ? viable.find((o) => o !== plan && lines(o) === key) : undefined;
+    if (!twin) continue;
+    viable = viable.filter((x) => x !== plan);
+    filtered.push({ plan, p: plan.risk.p, code: 'surplus', reason: `Same services as ${twin.title}, which is at least as likely to be on time. Only the ends differ.` });
+  }
   // Drop plans another plan beats on every count, as long as there is still a real choice left.
   for (const plan of [...viable].sort((a, b) => a.risk.p - b.risk.p)) {
     if (viable.length <= 4) break;

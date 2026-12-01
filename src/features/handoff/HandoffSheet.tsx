@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Drawer, ModeTag, percent } from '@/components/ui/kit';
-import { legLabel } from '@/engine/construct';
+import { fromName, legLabel, toName } from '@/engine/construct';
 import { adapters } from '@/engine/providers';
 import { clock, duration } from '@/engine/time';
 import type { Leg, Preference, ScoredPlan, SearchResult } from '@/engine/types';
@@ -23,7 +23,7 @@ function LegRow({ leg }: { leg: Leg }) {
             <ModeTag mode={leg.mode} label={legLabel(leg)} />
             <span className="num text-[13px]">{clock(leg.depart)}&#8202;&ndash;&#8202;{clock(leg.arrive)}</span>
           </div>
-          <p className="mt-1">{leg.from.name} to {leg.to.name}</p>
+          <p className="mt-1">{fromName(leg)} to {toName(leg)}</p>
           <p className="text-[13px] text-soft">
             {walking
               ? `${leg.walkMetres} m on foot, ${duration(leg.arrive - leg.depart)}`

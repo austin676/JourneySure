@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { cx, ModeTag, percent, signed } from '@/components/ui/kit';
-import { LegStrip, type Axis } from '@/components/ui/LegStrip';
+import { axisX, LegStrip, type Axis } from '@/components/ui/LegStrip';
 import { legLabel } from '@/engine/construct';
 import { FLOOR, PREFERENCES } from '@/engine/rank';
 import { clock, duration } from '@/engine/time';
@@ -40,7 +40,7 @@ export function ExplainPanel({ plan, deadline, preference }: { plan: ScoredPlan;
       </section>
       <section>
         <h3 className="font-medium">What moves the odds</h3>
-        <p className="text-[13px] text-soft">Each row shows how the odds would change if that one cause were removed. Bars to the left lower them. The rows overlap, so they do not add up.</p>
+        <p className="text-[13px] text-soft">Each row is what one cause does to the odds, found by scoring the trip again without it. Bars to the left lower them. Causes overlap, so the rows do not add up.</p>
         <ul className="mt-3 border-y border-ink">
           {risk.factors.map((f) => <FactorRow key={f.id} f={f} max={max} />)}
         </ul>
@@ -104,7 +104,7 @@ const ROWS: { label: string; value: (p: ScoredPlan) => number; show: (v: number)
   { label: 'Backups', value: (p) => p.backups.length, show: String, better: 'high' },
 ];
 
-export function ComparePanel({ plans, a, b, axis, onPick }: { plans: ScoredPlan[]; a: ScoredPlan; b: ScoredPlan; axis: Axis; onPick: (side: 'a' | 'b', id: string) => void }) {
+export function ComparePanel({ plans, a, b, axis, deadline, onPick }: { plans: ScoredPlan[]; a: ScoredPlan; b: ScoredPlan; axis: Axis; deadline: number; onPick: (side: 'a' | 'b', id: string) => void }) {
   const select = (side: 'a' | 'b', plan: ScoredPlan, other: ScoredPlan): ReactNode => (
     <div className="min-w-0">
       <label className="eyebrow mb-1 block" htmlFor={`cmp-${side}`}>{side === 'a' ? 'First plan' : 'Second plan'}</label>
@@ -119,7 +119,9 @@ export function ComparePanel({ plans, a, b, axis, onPick }: { plans: ScoredPlan[
         {select('a', a, b)}
         {select('b', b, a)}
       </div>
-      <div className="grid gap-6 border-y border-ink py-6">
+      <div className="relative grid gap-6 border-y border-ink pt-6 pb-8">
+        <span aria-hidden="true" className="absolute inset-y-0 w-px bg-now" style={{ left: `${axisX(axis, deadline)}%` }} />
+        <span className="absolute bottom-1 -translate-x-1/2 bg-white px-1 num text-2xs" style={{ left: `${axisX(axis, deadline)}%` }}>{clock(deadline)}</span>
         {[a, b].map((p) => (
           <div key={p.id}>
             <p className="text-[13px]">{p.title}</p>

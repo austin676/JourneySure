@@ -60,6 +60,11 @@ function buildBlocks(city: CityId): THREE.Matrix4[] {
   for (const r of net.geo.rivers) for (let i = 1; i < r.length; i++) clear.push({ a: at(city, ll(r[i - 1])), b: at(city, ll(r[i])), r: 0.28 });
   for (const r of net.geo.roads) for (let i = 1; i < r.path.length; i++) clear.push({ a: at(city, ll(r.path[i - 1])), b: at(city, ll(r.path[i])), r: 0.15 });
 
+  for (const ring of net.geo.land) {
+    const pts = closed(smoothRing(ring, 1)).map((p) => at(city, ll(p)));
+    for (let i = 1; i < pts.length; i++) clear.push({ a: pts[i - 1], b: pts[i], r: 0.16 });
+  }
+
   const b = net.bounds;
   const lo = at(city, { lat: b.minLat, lon: b.minLon });
   const hi = at(city, { lat: b.maxLat, lon: b.maxLon });

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { networks } from '@/data';
-import { legLabel, MODE_NAME } from '@/engine/construct';
+import { fromName, legLabel, MODE_NAME, toName } from '@/engine/construct';
 import { km } from '@/engine/geo';
 import { adapters } from '@/engine/providers';
 import type { LegRun } from '@/engine/simulate';
@@ -24,7 +24,7 @@ function walkSteps(leg: Leg): string[] {
     const turn = ((p.heading - parts[i - 1].heading + 540) % 360) - 180;
     return `${Math.abs(turn) < 20 ? 'Continue' : turn > 0 ? 'Turn right and continue' : 'Turn left and continue'} for ${metres} m`;
   });
-  return [...steps, `Arrive at ${leg.to.name}`];
+  return [...steps, `Arrive at ${toName(leg)}`];
 }
 
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
@@ -49,11 +49,11 @@ export function LegDetail({ leg, run, city }: { leg: Leg; run: LegRun; city: Cit
   return (
     <div>
       <div className="flex items-center justify-between gap-4">
-        <h2 className="text-lg font-medium">{leg.mode === 'walk' ? `Walk to ${leg.to.name}` : `${legLabel(leg)} to ${leg.to.name}`}</h2>
+        <h2 className="text-lg font-medium">{leg.mode === 'walk' ? `Walk to ${toName(leg)}` : `${legLabel(leg)} to ${leg.to.name}`}</h2>
         <ModeTag mode={leg.mode} />
       </div>
       <dl className="mt-3 border-y border-ink text-[13px]">
-        <Fact label={leg.lineId ? 'Board at' : 'Start from'}>{leg.from.name}</Fact>
+        <Fact label={leg.lineId ? 'Board at' : 'Start from'}>{fromName(leg)}</Fact>
         {leg.lineId && (
           <>
             <Fact label={leg.mode === 'bus' ? 'Stop side' : 'Platform'}>

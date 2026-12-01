@@ -5,7 +5,7 @@ import { DisruptionBanner } from '@/components/ui/DisruptionBanner';
 import { Button, cx, DrawnLoader, EASE, Empty, ModeTag, percent, Segmented } from '@/components/ui/kit';
 import { LegDetail } from '@/components/ui/LegDetail';
 import { TimeScrubber } from '@/components/ui/TimeScrubber';
-import { legLabel, MODE_NAME } from '@/engine/construct';
+import { legLabel, MODE_NAME, toName } from '@/engine/construct';
 import { searchKey } from '@/engine/pipeline';
 import { DISRUPTIONS, estimate, positionAt, runsOf, swapChoices, targetOf, type SwapChoice } from '@/engine/simulate';
 import { clock, clockSeconds, duration } from '@/engine/time';
@@ -124,7 +124,7 @@ function LiveJourney({ journey }: { journey: Journey }) {
     pos.phase === 'waiting' ? `Waiting at ${journey.legs[pos.index].from.name}`
     : pos.phase === 'held' ? `Held on ${legLabel(journey.legs[pos.index])}`
     : pos.phase === 'arrived' ? `Arrived at ${journey.dest.name}`
-    : journey.legs[pos.index].mode === 'walk' ? `Walking to ${journey.legs[pos.index].to.name}`
+    : journey.legs[pos.index].mode === 'walk' ? `Walking to ${toName(journey.legs[pos.index])}`
     : `On ${legLabel(journey.legs[pos.index])} towards ${journey.legs[pos.index].to.name}`;
 
   return (
@@ -184,7 +184,7 @@ function LiveJourney({ journey }: { journey: Journey }) {
                         <ModeTag mode={l.mode} label={l.lineCode ?? MODE_NAME[l.mode]} />
                         {!arrived && i === pos.index && <span className="h-2 w-2 animate-now bg-now" style={{ borderRadius: 4 }} aria-label="current leg" />}
                       </span>
-                      <span className={cx('block truncate text-[13px]', i < done && 'text-soft')}>to {l.to.name}</span>
+                      <span className={cx('block truncate text-[13px]', i < done && 'text-soft')}>to {toName(l)}</span>
                     </span>
                     <span className="text-right text-[12px] leading-4 text-soft">
                       <span className="num">{duration(run.arrive - run.depart)}</span>
