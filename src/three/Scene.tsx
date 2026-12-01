@@ -10,6 +10,10 @@ import { vehiclesAt, type LiveVehicle } from '@/engine/schedule';
 import { positionAt } from '@/engine/simulate';
 import type { CityId, LatLon, Leg, Stop } from '@/engine/types';
 import { useStore } from '@/store';
+import { DIVE_CLEARANCE, newPose, buildDive, reveal } from './dive';
+import { DiveScene } from './DiveScene';
+import { diveState } from './diveState';
+import { DIVE_ROUTE } from './diveTiming';
 import { control, currentTime, damp, frameOf, prefersReducedMotion, project, smoothRing, unproject, type Hud, type RendererProps, type StageModel } from './view';
 
 /** World units are kilometres: x east, z south, y up (heights are exaggerated). */
@@ -57,6 +61,9 @@ function buildBlocks(city: CityId): THREE.Matrix4[] {
     if (l.mode === 'bus') continue;
     for (let i = 1; i < l.stops.length; i++) clear.push({ a: at(city, net.stops[l.stops[i - 1]]), b: at(city, net.stops[l.stops[i]]), r: 0.17 });
   }
+  // The opening flies this stretch at street level, so it needs a wider corridor.
+  const flown = DIVE_ROUTE[city].stops.map((s) => at(city, net.stops[s]));
+  for (let i = 1; i < flown.length; i++) clear.push({ a: flown[i - 1], b: flown[i], r: DIVE_CLEARANCE });
   for (const r of net.geo.rivers) for (let i = 1; i < r.length; i++) clear.push({ a: at(city, ll(r[i - 1])), b: at(city, ll(r[i])), r: 0.28 });
   for (const r of net.geo.roads) for (let i = 1; i < r.path.length; i++) clear.push({ a: at(city, ll(r.path[i - 1])), b: at(city, ll(r.path[i])), r: 0.15 });
 
@@ -96,13 +103,17 @@ function buildBlocks(city: CityId): THREE.Matrix4[] {
 
 /** Paper-white boxes with inked edges and diagonal hatching on the shaded side: one draw call. */
 const blockMaterial = new THREE.ShaderMaterial({
-  uniforms: { uFade: { value: 1 } },
+  uniforms: { uFade: { value: 1 }, uRise: { value: 1 }, uCore: { value: new THREE.Vector2() } },
   vertexShader: /* glsl */ `
+    uniform float uRise; uniform vec2 uCore;
     varying vec2 vUv; varying vec3 vN; varying vec3 vSize; varying float vDist; varying vec3 vPos;
     void main() {
       vUv = uv; vN = normal;
       vSize = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
       vec4 world = instanceMatrix * vec4(position, 1.0);
+      // During the opening, buildings rise from their footprints in a ring spreading from the core.
+      float ring = clamp((uRise * 70.0 - distance(instanceMatrix[3].xz, uCore)) / 14.0, 0.0, 1.0);
+      world.y *= mix(0.03, 1.0, ring * ring * (3.0 - 2.0 * ring));
       vPos = world.xyz;
       vec4 mv = modelViewMatrix * world;
       vDist = -mv.z;
@@ -135,6 +146,10 @@ function Blocks({ city, quiet }: { city: CityId; quiet: boolean }) {
   const ref = useRef<THREE.InstancedMesh>(null);
   const matrices = useMemo(() => buildBlocks(city), [city]);
   useLayoutEffect(() => {
+    const { core } = buildDive(city);
+    blockMaterial.uniforms.uCore.value.set(core.x, core.z);
+  }, [city]);
+  useLayoutEffect(() => {
     const mesh = ref.current!;
     matrices.forEach((m, i) => mesh.setMatrixAt(i, m));
     mesh.instanceMatrix.needsUpdate = true;
@@ -143,6 +158,8 @@ function Blocks({ city, quiet }: { city: CityId; quiet: boolean }) {
   useFrame((_, dt) => {
     const u = blockMaterial.uniforms.uFade;
     u.value = damp(u.value, quiet ? 0.42 : 1, 3, dt);
+    const p = diveState.progress;
+    blockMaterial.uniforms.uRise.value = p < 1 ? reveal.blocks(p) : 2;
   });
   return (
     <instancedMesh key={city} ref={ref} args={[undefined, undefined, matrices.length]} material={blockMaterial} raycast={() => null}>
@@ -246,23 +263,53 @@ function Ground({ city }: { city: CityId }) {
 
 // ---- transit lines, stops, vehicles ---------------------------------------
 
+/** Flat colour whose tube can be drawn in towards its centre line. */
+function slimMaterial(): { material: THREE.MeshBasicMaterial; slim: { value: number } } {
+  const slim = { value: 0 };
+  const material = new THREE.MeshBasicMaterial();
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uSlim = slim;
+    shader.vertexShader = `uniform float uSlim;\n${shader.vertexShader}`.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed -= normal * uSlim;');
+  };
+  return { material, slim };
+}
+
 function Tracks({ city, quiet }: { city: CityId; quiet: boolean }) {
   const net = networks[city];
   const tubes = useMemo(
     () => net.lines.filter((l) => l.mode !== 'bus').map((l) => {
       const path = new THREE.CatmullRomCurve3(l.track.map((s) => at(city, net.stops[s], yOf(l.mode))), false, 'centripetal', 0.2);
-      return { line: l, geometry: new THREE.TubeGeometry(path, l.track.length * 8, l.mode === 'rail' ? 0.04 : 0.03, 5) };
+      const radius = l.mode === 'rail' ? 0.04 : 0.03;
+      return { line: l, radius, geometry: new THREE.TubeGeometry(path, l.track.length * 8, radius, 5), ...slimMaterial() };
     }),
     [city, net],
   );
-  useEffect(() => () => tubes.forEach((t) => t.geometry.dispose()), [tubes]);
+  useEffect(() => () => tubes.forEach((t) => {
+    t.geometry.dispose();
+    t.material.dispose();
+  }), [tubes]);
+  const drawn = useRef(-1);
+  useEffect(() => {
+    for (const t of tubes) t.material.color.set(quiet ? '#B9C0C5' : MODES[t.line.mode].color);
+  }, [tubes, quiet]);
+  useFrame(() => {
+    const slim = reveal.slim(diveState.progress);
+    for (const t of tubes) t.slim.value = slim * t.radius * 0.84;
+    const share = reveal.lines(diveState.progress);
+    if (share === drawn.current) return;
+    drawn.current = share;
+    // Whole rings only (5 sides, 2 triangles each), so the cut end stays clean.
+    for (const { geometry } of tubes) {
+      const rings = geometry.parameters.tubularSegments;
+      geometry.setDrawRange(0, share >= 1 ? Infinity : Math.round(rings * share) * 30);
+    }
+  });
+  useEffect(() => {
+    drawn.current = -1;
+  }, [tubes]);
   return (
     <group key={city}>
-      {tubes.map(({ line, geometry }) => (
-        <mesh key={line.id} geometry={geometry} raycast={() => null}>
-          <meshBasicMaterial color={quiet ? '#B9C0C5' : MODES[line.mode].color} />
-        </mesh>
-      ))}
+      {tubes.map(({ line, geometry, material }) => <mesh key={line.id} geometry={geometry} material={material} raycast={() => null} />)}
       {net.lines.filter((l) => l.mode === 'bus').map((l) => (
         <Line key={l.id} points={l.stops.map((s) => at(city, net.stops[s], Y_BUS))} color={quiet ? '#C9CFD3' : MODES.bus.color} lineWidth={1} dashed dashSize={0.22} gapSize={0.12} raycast={() => null} />
       ))}
@@ -282,9 +329,10 @@ function Stops({ city, hud, onPick }: { city: CityId; hud: Hud; onPick: (id: str
   useFrame(({ camera }) => {
     const mesh = ref.current;
     if (!mesh) return;
+    const grown = Math.max(0.001, reveal.stops(diveState.progress));
     for (let i = 0; i < list.length; i++) {
       // Hold a roughly constant size on screen.
-      const s = camera.position.distanceTo(pos[i]) * (list[i].mode === 'bus' ? 0.0011 : 0.0021) * (hover.current === i ? 2.6 : 1);
+      const s = camera.position.distanceTo(pos[i]) * (list[i].mode === 'bus' ? 0.0011 : 0.0021) * (hover.current === i ? 2.6 : 1) * grown;
       scratch.position.copy(pos[i]);
       scratch.rotation.set(0, 0, 0);
       scratch.scale.set(s, s * 0.5, s);
@@ -336,7 +384,8 @@ function Vehicles({ city, live, quiet }: { city: CityId; live: boolean; quiet: b
     const mesh = ref.current;
     if (!mesh || tick.current++ % 2) return;
     const list = vehiclesAt(net, currentTime(live), buffer.current);
-    const n = Math.min(MAX_VEHICLES, list.length);
+    const close = 0.45 - 0.2 * reveal.slim(diveState.progress);
+    const n = Math.round(Math.min(MAX_VEHICLES, list.length) * reveal.vehicles(diveState.progress));
     for (let i = 0; i < n; i++) {
       const v = list[i];
       const mode = modeOf.get(v.lineId)!;
@@ -344,7 +393,7 @@ function Vehicles({ city, live, quiet }: { city: CityId; live: boolean; quiet: b
       const b = project(city, { lat: v.toLat, lon: v.toLon });
       scratch.position.set(a.x, yOf(mode) + 0.08, -a.y);
       scratch.rotation.set(0, Math.atan2(b.y - a.y, b.x - a.x), 0);
-      const s = Math.max(0.45, Math.min(1.1, camera.position.distanceTo(scratch.position) * 0.022));
+      const s = Math.max(close, Math.min(1.1, camera.position.distanceTo(scratch.position) * 0.022));
       scratch.scale.set((mode === 'bus' ? 0.12 : 0.26) * s, 0.08 * s, 0.07 * s);
       scratch.updateMatrix();
       mesh.setMatrixAt(i, scratch.matrix);
@@ -486,6 +535,8 @@ function Rig({ model, hud }: { model: StageModel; hud: Hud }) {
   const frame = useMemo(() => frameOf(model), [model]);
   const still = useMemo(prefersReducedMotion, []);
   const s = useRef({ x: frame.x, z: -frame.y, dist: 60, azimuth: -1.1, polar: 0.6, px: 0, py: 0, time: 0, tick: 0 });
+  const flew = useRef(false);
+  const landing = useRef(0);
 
   useEffect(() => {
     const el = gl.domElement;
@@ -529,6 +580,21 @@ function Rig({ model, hud }: { model: StageModel; hud: Hud }) {
   useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, 0.1);
     const c = s.current;
+    if (useStore.getState().intro === 'dive') {
+      flew.current = true;
+      return;
+    }
+    if (flew.current) {
+      // Pick up low over the end of the flight, then climb to the page's own view.
+      flew.current = false;
+      landing.current = 1;
+      const end = buildDive(model.city).pose(1, newPose()).position;
+      Object.assign(c, { x: end.x, z: end.z, dist: 5, polar: 1.12, azimuth: POSE[model.view].azimuth - 0.7 });
+      if (camera instanceof THREE.PerspectiveCamera) {
+        camera.fov = FOV;
+        camera.near = 0;
+      }
+    }
     c.time += dt;
     const pose = POSE[model.view];
     const hero = model.view === 'hero';
@@ -541,7 +607,9 @@ function Rig({ model, hud }: { model: StageModel; hud: Hud }) {
     const distTo = Math.min(120, ((span / (2 * reach)) * 1.12 * (1 - scroll * 0.42)) / control.zoom);
     const drift = still || control.flat ? 0 : Math.sin(c.time * 0.09) * (hero ? 0.12 : 0.05);
     const azimuthTo = control.flat ? 0 : pose.azimuth + control.spin + drift + scroll * 0.9;
-    const rate = still ? 14 : 2;
+    // After the opening, hold low over the city and climb out gently, so it is seen through the gate.
+    landing.current = Math.max(0, landing.current - dt / 3.6);
+    const rate = still ? 14 : 2 - 1.75 * landing.current ** 1.5;
     c.px = damp(c.px, still ? 0 : pointer.x, 2.5, dt);
     c.py = damp(c.py, still ? 0 : pointer.y, 2.5, dt);
     c.x = damp(c.x, frame.x + control.panX, rate * 1.15, dt);
@@ -627,7 +695,9 @@ export default function Scene({ model, hud, onPick, onFail }: RendererProps & { 
     };
   }, []);
   const { city, live } = model;
-  const quiet = model.routes.length > 0;
+  const diving = useStore((s) => s.intro === 'dive');
+  const deadline = useStore((s) => s.drafts[city].deadline);
+  const quiet = !diving && model.routes.length > 0;
   const nodes = useRef(new Map<string, HTMLSpanElement>());
   const { origin, dest } = model;
   const labels = useMemo<LabelSpec[]>(
@@ -667,14 +737,20 @@ export default function Scene({ model, hud, onPick, onFail }: RendererProps & { 
       <Tracks city={city} quiet={quiet} />
       <Vehicles city={city} live={live} quiet={quiet} />
       <Stops city={city} hud={hud} onPick={onPick} />
-      <Routes model={model} />
-      {model.origin && <Pin city={city} p={model.origin} />}
-      {model.dest && <Pin city={city} p={model.dest} />}
-      {live && <Traveller city={city} />}
+      {diving ? (
+        <DiveScene city={city} deadline={Number.isFinite(deadline) ? deadline : 570} />
+      ) : (
+        <>
+          <Routes model={model} />
+          {model.origin && <Pin city={city} p={model.origin} />}
+          {model.dest && <Pin city={city} p={model.dest} />}
+          {live && <Traveller city={city} />}
+        </>
+      )}
       <CursorPlane city={city} hud={hud} />
       <LabelTracker city={city} labels={labels} nodes={nodes} />
     </Canvas>
-    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true" style={{ display: diving ? 'none' : undefined }}>
       {labels.map((l) => (
         <span
           key={l.key}

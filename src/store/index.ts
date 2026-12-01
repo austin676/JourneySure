@@ -7,6 +7,7 @@ import {
   acceptFallback, applySwap, declineFallback, inject, monitor, runsOf, startJourney, tripFrom, type SwapChoice,
 } from '@/engine/simulate';
 import { nextOccurrence, nowIST } from '@/engine/time';
+import { diveState, openingEnabled } from '@/three/diveState';
 import type {
   CityId, DisruptionType, Journey, Learned, Preference, ScoredPlan, SearchQuery, SearchResult, TripRecord, ValidationError, Weather,
 } from '@/engine/types';
@@ -107,9 +108,10 @@ interface TripsSlice {
 }
 
 interface UiSlice {
-  introSeen: boolean;
+  /** Opening: the dive, then the gate opening onto the page. Not saved, so it plays on every load. */
+  intro: 'dive' | 'open' | 'done';
   paletteOpen: boolean;
-  finishIntro: () => void;
+  setIntro: (phase: UiSlice['intro']) => void;
   setPalette: (open: boolean) => void;
 }
 
@@ -260,9 +262,9 @@ const tripsSlice: Slice<TripsSlice> = (set) => ({
 });
 
 const uiSlice: Slice<UiSlice> = (set) => ({
-  introSeen: false,
+  intro: 'done',
   paletteOpen: false,
-  finishIntro: () => set({ introSeen: true }),
+  setIntro: (intro) => set({ intro }),
   setPalette: (paletteOpen) => set({ paletteOpen }),
 });
 
@@ -280,13 +282,16 @@ export const useStore = create<Store>()((...a) => ({
 
 const STORAGE_KEY = 'journeysure.v1';
 const KEEP = [
-  'city', 'drafts', 'preference', 'recents', 'saved', 'journey', 'learning', 'trips', 'learned', 'learnedVersion', 'routines', 'introSeen',
+  'city', 'drafts', 'preference', 'recents', 'saved', 'journey', 'learning', 'trips', 'learned', 'learnedVersion', 'routines',
 ] as const satisfies readonly (keyof Store)[];
 
 function load(): void {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) useStore.setState(JSON.parse(raw) as Partial<Store>);
+    if (raw) {
+      const stored = JSON.parse(raw) as Partial<Store>;
+      useStore.setState(Object.fromEntries(KEEP.filter((k) => k in stored).map((k) => [k, stored[k]])));
+    }
   } catch {
     // Storage blocked or unreadable: start fresh for this visit.
   }
@@ -295,6 +300,13 @@ function load(): void {
   if (s.journey) {
     const end = runsOf(s.journey)[s.journey.legs.length - 1].arrive;
     if (s.journey.status === 'arrived') useStore.setState({ t: end });
+  }
+  // A shared link's city applies straight away, so the opening flies over the right one.
+  const linked = new URLSearchParams(window.location.search).get('city');
+  if (linked === 'mumbai' || linked === 'pune') useStore.setState({ city: linked });
+  if (openingEnabled() && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    diveState.progress = 0;
+    useStore.setState({ intro: 'dive' });
   }
   // Open the network view at the current hour, or at the morning peak when services are asleep.
   const m = nowIST().minutes;

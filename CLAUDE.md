@@ -20,6 +20,11 @@ Journey page carries the same idea as a string-line (time-distance) diagram: pla
 Reference site gives only a feel (drawing-sheet, mono coordinates, scrubber). Never copy its layout, its
 dark hero, its orange/teal palette, or its stat-card grid.
 
+## Opening dive
+Plays on every load. `features/intro/Intro.tsx` owns timing and readouts; `three/DiveScene.tsx` flies the main canvas;
+`three/dive.ts` is the path; `FlatDive.tsx` is the 2D version. `diveState` and `diveTiming` must stay free of three.js.
+Browser scripts turn it off with `localStorage['journeysure.opening'] = 'off'`.
+
 ## Design rules (section 3 of the brief)
 - White #FFFFFF, faint hairline grid (1px black at 6-8%). Strong 1px black rules divide sections.
 - Ink #0E1317, secondary #5B6670. The 3D stage may use a dark #131C23 panel.

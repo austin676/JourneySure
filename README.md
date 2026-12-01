@@ -35,6 +35,9 @@ Set `BASE` to test another address, for example `BASE=http://localhost:4173 npm 
 
 Odds shift a little as trips are recorded. Clear site data to start again.
 
+The opening flight plays on every page load. Skip it with the button or Esc. To replay it or turn it off, press
+Ctrl/Cmd+K and type "opening".
+
 ## About the data
 Place coordinates, line shapes, headways, speeds, fares and delay patterns are approximations written for this
 project. They are not operator feeds. The past trips present on first launch are generated. Providers sit behind one

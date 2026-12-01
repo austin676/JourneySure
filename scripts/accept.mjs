@@ -5,7 +5,7 @@ const BASE = process.env.BASE ?? 'http://localhost:5173';
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 await ctx.addInitScript(() => {
-  if (!localStorage.getItem('journeysure.v1')) localStorage.setItem('journeysure.v1', JSON.stringify({ introSeen: true }));
+  localStorage.setItem('journeysure.opening', 'off');
   localStorage.setItem('journeysure.map', 'flat');
 });
 const page = await ctx.newPage();
@@ -222,9 +222,13 @@ const p2 = await fresh.newPage();
 await p2.goto(`${BASE}/plan`);
 check('Intro can be skipped', await p2.getByRole('button', { name: 'Skip intro' }).click().then(() => true, () => false));
 await p2.waitForTimeout(1200);
+check('Skipping leaves a usable page', await p2.getByRole('button', { name: 'Find journeys' }).click({ timeout: 4000 }).then(() => true, () => false));
 await p2.reload();
-await p2.waitForTimeout(800);
-check('Intro is remembered', (await p2.getByRole('button', { name: 'Skip intro' }).count()) === 0);
+check('Intro plays again after a refresh', await p2.getByRole('button', { name: 'Skip intro' }).waitFor({ timeout: 4000 }).then(() => true, () => false));
+await p2.getByRole('button', { name: 'Skip intro' }).click();
+await p2.getByRole('link', { name: 'Trips' }).click({ timeout: 6000 });
+await p2.waitForTimeout(500);
+check('Intro does not replay between pages', (await p2.getByRole('button', { name: 'Skip intro' }).count()) === 0);
 
 check('No console errors', errors.length === 0, [...new Set(errors)].slice(0, 3).join(' | ').slice(0, 400));
 check('No outside network requests', external.length === 0, external[0]);

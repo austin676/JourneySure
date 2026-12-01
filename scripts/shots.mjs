@@ -15,7 +15,7 @@ const q = (city, from, to, by = '09:30') => `?city=${city}&from=${from}&to=${to}
 async function page(size, opts = {}) {
   const ctx = await browser.newContext({ viewport: size, ...opts });
   await ctx.addInitScript((isFlat) => {
-    if (!localStorage.getItem('journeysure.v1')) localStorage.setItem('journeysure.v1', JSON.stringify({ introSeen: true }));
+    localStorage.setItem('journeysure.opening', 'off');
     if (isFlat) localStorage.setItem('journeysure.map', 'flat');
   }, flat);
   const p = await ctx.newPage();

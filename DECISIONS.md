@@ -39,6 +39,11 @@
   string-line chart, as railway timetables do. The reference site shaped only the mood, not the layout or palette.
 - **Mode colours** were checked for colour-blind separation. Six hues failed, so there are four hue families. Taxi,
   auto and bike taxi share one and differ by dash pattern and text code, as does everything else.
+- **Opening dive:** plays on every page load, replacing the brief's "remembered after first view" at the user's
+  request. It doesn't replay between pages. It lasts about 8 seconds and can be skipped with the button or Esc. It uses
+  the main map's canvas, so nothing is loaded twice. Small screens, the 2D map and devices without WebGL get a 2D
+  version. Reduced motion skips it. If the 3D city hasn't loaded within 7 seconds, the page opens anyway. The command
+  palette can replay it or turn it off. Measured at 60 fps full screen on the same Intel GPU.
 - **Stage stays white.** The optional dark panel wasn't used.
 - **Map:** one model feeds both the 3D scene and the 2D sheet. A 3D/2D switch is also offered on desktop. Drag pans,
   Shift-drag rotates, and the wheel zooms on the Journey page. Elsewhere the wheel needs Ctrl, so pages still scroll.

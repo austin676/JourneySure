@@ -1,5 +1,5 @@
 import Lenis from 'lenis';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { NavLink, Outlet, ScrollRestoration, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { cx, Segmented } from '@/components/ui/kit';
 import { clockSeconds, nowIST } from '@/engine/time';
@@ -9,6 +9,7 @@ import { Intro } from '@/features/intro/Intro';
 import { NetworkClock } from '@/features/plan/NetworkClock';
 import { useStore } from '@/store';
 import { isCity } from '@/store/url';
+import { divesIn3d } from '@/three/diveState';
 import { MapStage } from '@/three/MapStage';
 import { control, prefersReducedMotion, useStageModel } from '@/three/view';
 import { useTicker } from './useTicker';
@@ -54,6 +55,10 @@ export function Shell() {
   const setPalette = useStore((s) => s.setPalette);
   const journeyLive = useStore((s) => s.journey?.status === 'active');
   const model = useStageModel();
+  const intro = useStore((s) => s.intro);
+  // Checked again for a replay: the map choice may have changed since.
+  const flies = useMemo(divesIn3d, [intro === 'dive']);
+  const diving = intro === 'dive' && flies;
   const section = location.pathname.split('/')[1];
   const onTrip = /^\/journey\/.+/.test(location.pathname);
   const staged = section === 'plan' || section === 'results' || onTrip;
@@ -112,7 +117,7 @@ export function Shell() {
       <a href="#content" className="fixed top-2 left-2 z-[70] -translate-y-20 border border-ink bg-white px-4 py-2 focus:translate-y-0">
         Skip to content
       </a>
-      <header className="fixed inset-x-0 top-0 z-40 flex h-14 items-stretch border-b border-ink bg-white">
+      <header inert={intro === 'dive'} className="fixed inset-x-0 top-0 z-40 flex h-14 items-stretch border-b border-ink bg-white">
         <NavLink to="/plan" className="flex items-center gap-2 border-r border-ink px-4 md:px-6" aria-label="JourneySure, plan a journey">
           <svg width="30" height="18" viewBox="0 0 30 18" aria-hidden="true">
             <path d="M0 14 H8 L15 5 H22" fill="none" stroke="#0E1317" strokeWidth="2" />
@@ -158,10 +163,10 @@ export function Shell() {
         </div>
       </header>
 
-      {staged && (
+      {(staged || diving) && (
         <MapStage
-          model={model} sheet={sheet} onPick={pickStop}
-          className={cx(
+          model={model} sheet={sheet} onPick={pickStop} immersive={diving}
+          className={diving ? 'fixed inset-0 z-[80]' : cx(
             'z-10 border-ink md:fixed md:top-14 md:right-0 md:bottom-0 md:border-l',
             'max-md:relative max-md:mt-14 max-md:h-[44vh] max-md:border-b',
             section === 'plan' && 'md:left-[min(560px,48vw)]',
@@ -172,7 +177,7 @@ export function Shell() {
           {section === 'plan' && <NetworkClock />}
         </MapStage>
       )}
-      <div id="content" tabIndex={-1} className={cx('outline-none max-md:pb-14', staged ? 'md:pt-14' : 'pt-14')}>
+      <div id="content" tabIndex={-1} inert={intro === 'dive'} className={cx('outline-none max-md:pb-14', staged ? 'md:pt-14' : 'pt-14')}>
         <Outlet />
       </div>
       <CommandPalette />

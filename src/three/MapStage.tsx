@@ -2,20 +2,12 @@ import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState, type R
 import { cx, DrawnLoader } from '@/components/ui/kit';
 import { networks } from '@/data';
 import type { LatLon } from '@/engine/types';
+import { canUseWebGL, prefersFlatMap, saveMapChoice } from './diveState';
 import FlatMap from './FlatMap';
 import { control, frameOf, resetControl, type Hud, type RendererProps, type StageModel } from './view';
 
 const Scene = lazy(() => import('./Scene'));
 
-function canUseWebGL(): boolean {
-  try {
-    const gl = document.createElement('canvas').getContext('webgl2');
-    gl?.getExtension('WEBGL_lose_context')?.loseContext();
-    return !!gl;
-  } catch {
-    return false;
-  }
-}
 /** Falls back to the flat sheet if the 3D renderer throws. */
 class Guard extends Component<{ fallback: ReactNode; onFail: () => void; children: ReactNode }, { failed: boolean }> {
   override state = { failed: false };
@@ -39,30 +31,24 @@ function niceScale(kmPerPixel: number): string {
   return `1:${Math.round(step * mag).toLocaleString('en-US')}`;
 }
 
-const MAP_KEY = 'journeysure.map';
-const readMapChoice = (): string | null => {
-  try {
-    return localStorage.getItem(MAP_KEY);
-  } catch {
-    return null;
-  }
-};
 
 interface Props {
   model: StageModel;
   sheet: string;
   onPick: (stopId: string) => void;
   className?: string;
+  /** Full-screen flight with the drawing frame and controls put away. */
+  immersive?: boolean;
   children?: ReactNode;
 }
 
 /** The drawing sheet: a map (3D model or flat plan) inside a frame with ticks, readouts and a title block. */
-export function MapStage({ model, sheet, onPick, className, children }: Props) {
+export function MapStage({ model, sheet, onPick, className, immersive = false, children }: Props) {
   const net = networks[model.city];
   const capable = useMemo(canUseWebGL, []);
   const [wide, setWide] = useState(() => window.matchMedia('(min-width: 900px)').matches);
   const [failed, setFailed] = useState(false);
-  const [flatChoice, setFlatChoice] = useState(() => readMapChoice() === 'flat');
+  const [flatChoice, setFlatChoice] = useState(prefersFlatMap);
   const [plan, setPlan] = useState(false);
   const scale = useRef<HTMLSpanElement>(null);
   const cursor = useRef<HTMLSpanElement>(null);
@@ -129,7 +115,7 @@ export function MapStage({ model, sheet, onPick, className, children }: Props) {
   const ticks = Array.from({ length: 11 }, (_, i) => `${(i + 0.5) * (100 / 11)}%`);
 
   return (
-    <section ref={root} aria-label="Map" className={cx('relative overflow-hidden bg-white', className)} data-renderer={use3d ? '3d' : '2d'}>
+    <section ref={root} aria-label="Map" className={cx('overflow-hidden bg-white', !immersive && 'relative', className)} data-renderer={use3d ? '3d' : '2d'}>
       <div className="absolute inset-0">
         {use3d ? (
           <Guard fallback={flat} onFail={() => setFailed(true)}>
@@ -140,6 +126,8 @@ export function MapStage({ model, sheet, onPick, className, children }: Props) {
         ) : flat}
       </div>
 
+      {!immersive && (
+      <>
       <svg className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
         <g stroke="#0E1317" strokeWidth="1">
           {ticks.map((x) => (
@@ -168,11 +156,7 @@ export function MapStage({ model, sheet, onPick, className, children }: Props) {
                 className={cx(tool, 'num text-2xs', flatChoice === value && 'bg-ink text-white')}
                 onClick={() => {
                   setFlatChoice(value as boolean);
-                  try {
-                    localStorage.setItem(MAP_KEY, value ? 'flat' : 'model');
-                  } catch {
-                    // Choice just isn't remembered.
-                  }
+                  saveMapChoice(value as boolean);
                 }}
               >
                 {label}
@@ -203,6 +187,8 @@ export function MapStage({ model, sheet, onPick, className, children }: Props) {
         <dd className="border-l border-hair px-3 py-1"><span ref={scale}>1:50,000</span></dd>
       </dl>
       {children}
+      </>
+      )}
     </section>
   );
 }

@@ -5,6 +5,7 @@ import { cx, EASE } from '@/components/ui/kit';
 import { Highlight } from '@/components/ui/PlaceSearch';
 import { searchPlaces } from '@/features/plan/places';
 import { useStore } from '@/store';
+import { openingEnabled, setOpeningEnabled } from '@/three/diveState';
 
 interface Item {
   id: string;
@@ -47,6 +48,11 @@ function Palette() {
       ['Trips and commutes', `/trips?city=${city}`],
       [`Switch to ${other === 'pune' ? 'Pune' : 'Mumbai'}`, `/plan?city=${other}`],
     ].map(([label, to]) => ({ id: to, label, note: label.startsWith('Switch') ? 'City' : 'Page', ranges: [], run: go(to) }));
+    const on = openingEnabled();
+    pages.push(
+      { id: 'replay', label: 'Replay the opening', note: 'Action', ranges: [], run: () => useStore.getState().setIntro('dive') },
+      { id: 'opening', label: on ? 'Turn the opening off' : 'Turn the opening on', note: 'Setting', ranges: [], run: () => setOpeningEnabled(!on) },
+    );
     const t = text.trim().toLowerCase();
     if (!t) return pages;
     const matched = pages.flatMap((p) => {
