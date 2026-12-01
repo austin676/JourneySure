@@ -104,13 +104,10 @@ export function InsightsPage() {
             )}
           </Panel>
 
-          <Panel className="md:col-span-5" title="Reliability by corridor" note={`Share of runs within ${ON_TIME_MIN} minutes of plan. The small figure is the number of runs.`}>
+          <div className="flex flex-col gap-px bg-ink md:col-span-5">
+          <Panel title="Reliability by corridor" note={`Share of runs within ${ON_TIME_MIN} minutes of plan. The small figure is the number of runs.`}>
             <CorridorBars rows={data.corridors} />
           </Panel>
-          <div className="flex flex-col gap-px bg-ink md:col-span-7">
-            <Panel title="When delays happen" note="Average delay per leg, by weekday and the hour the leg starts.">
-              <DelayHeatmap cells={data.heat} />
-            </Panel>
             <Panel className="flex-1" title="Reliability by mode">
               <table className="mt-3 w-full border-y border-ink text-[13px]">
                 <thead>
@@ -134,8 +131,11 @@ export function InsightsPage() {
               </table>
             </Panel>
           </div>
-
-          <Panel className="md:col-span-5" title="Most disrupted" note="Corridors where a run was held, and how late those runs were.">
+          <div className="flex flex-col gap-px bg-ink md:col-span-7">
+            <Panel title="When delays happen" note="Average delay per leg, by weekday and the hour the leg starts.">
+              <DelayHeatmap cells={data.heat} />
+            </Panel>
+          <Panel className="flex-1" title="Most disrupted" note="Corridors where a run was held, and how late those runs were.">
             {data.disruptedLegs.length ? (
               <table className="w-full border-y border-ink text-[13px]">
                 <thead>
@@ -159,7 +159,9 @@ export function InsightsPage() {
               <p className="text-soft">Nothing was held in this period.</p>
             )}
           </Panel>
-          <Panel className="md:col-span-7" title="What your trips have taught the risk scores" note="Usual delay per corridor over all your trips. The newest trip counts for a quarter. New searches use these values.">
+          </div>
+
+          <Panel className="md:col-span-12" title="What your trips have taught the risk scores" note="Usual delay per corridor over all your trips. The newest trip counts for a quarter. New searches use these values.">
             <table className="w-full border-y border-ink text-[13px]">
               <thead>
                 <tr className="border-b border-hair text-left text-soft">

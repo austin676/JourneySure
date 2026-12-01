@@ -48,7 +48,7 @@ export interface Insights {
   weeks: WeekPoint[];
   disruptedLegs: LegRow[];
 }
-export const ON_TIME_MIN = 4;
+export const ON_TIME_MIN = 5;
 
 const mean = (v: number[]): number => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0);
 

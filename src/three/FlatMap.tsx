@@ -24,9 +24,10 @@ const ll = ([lat, lon]: [number, number]): LatLon => ({ lat, lon });
 
 export default function FlatMap({ model, hud, onPick }: RendererProps) {
   const svg = useRef<SVGSVGElement>(null);
+  const labels = useRef<SVGGElement>(null);
   const vehicles = useRef<SVGPathElement>(null);
   const you = useRef<SVGGElement>(null);
-  const cam = useRef({ x: 0, y: 0, span: 30, ready: false });
+  const cam = useRef({ x: 0, y: 0, span: 30, age: 0 });
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const { city, live } = model;
   const net = networks[city];
@@ -36,7 +37,7 @@ export default function FlatMap({ model, hud, onPick }: RendererProps) {
   target.current = frame;
 
   useEffect(() => {
-    cam.current.ready = false;
+    cam.current.age = 0;
   }, [city]);
 
   useEffect(() => {
@@ -49,21 +50,24 @@ export default function FlatMap({ model, hud, onPick }: RendererProps) {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       const el = svg.current;
-      if (!el || document.hidden) return;
-      const box = { w: el.clientWidth || 1, h: el.clientHeight || 1 };
+      if (!el || document.hidden || el.clientHeight < 120) return;
+      const box = { w: el.clientWidth, h: el.clientHeight };
       const f = target.current;
       const aspect = box.w / box.h;
       // `span` is the visible width in km.
       const span = Math.max(f.w, f.h * aspect) / control.zoom;
       const c = cam.current;
-      const rate = still || !c.ready ? 1000 : 3.2;
-      c.ready = true;
+      // Fit straight away while the layout settles, then ease.
+      const rate = still || c.age < 0.4 ? 1000 : 3.2;
+      c.age += dt;
       c.x = damp(c.x, f.x + control.panX, rate, dt);
       c.y = damp(c.y, f.y + control.panY, rate, dt);
       c.span = damp(c.span, span, rate, dt);
       el.setAttribute('viewBox', `${c.x - c.span / 2} ${-c.y - c.span / aspect / 2} ${c.span} ${c.span / aspect}`);
       if (frameNo++ % 6 === 0) {
         hud.scale(c.span / box.w);
+        // Place names keep a readable size at every zoom.
+        labels.current?.setAttribute('font-size', String((c.span / box.w) * 10));
         vehicles.current?.setAttribute('d', dots(city, vehiclesAt(net, currentTime(live))));
       }
       const { journey, t } = useStore.getState();
@@ -166,14 +170,16 @@ export default function FlatMap({ model, hud, onPick }: RendererProps) {
       {net.geo.roads.map((r) => (
         <path key={r.name} d={pathOf(city, r.path.map(ll))} {...stroke} stroke="#0E1317" strokeWidth={1} opacity={0.25} />
       ))}
-      {net.geo.labels.map((l) => {
-        const p = project(city, ll(l.at));
-        return (
-          <text key={l.text} x={p.x} y={-p.y} fontSize="0.42" textAnchor="middle" letterSpacing="0.08" fill="#5B6670" className="num">
-            {l.text}
-          </text>
-        );
-      })}
+      <g ref={labels} fontSize="0.4">
+        {net.geo.labels.map((l) => {
+          const p = project(city, ll(l.at));
+          return (
+            <text key={l.text} x={p.x} y={-p.y} textAnchor="middle" fill="#5B6670" className="num" style={{ letterSpacing: '0.12em' }}>
+              {l.text}
+            </text>
+          );
+        })}
+      </g>
       <g opacity={faded ? 0.28 : 1} style={{ transition: 'opacity .6s' }}>
         {net.lines.map((l) => (
           <path

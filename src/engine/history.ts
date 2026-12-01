@@ -24,8 +24,8 @@ interface Routine {
 const WEEK = [0, 1, 2, 3, 4];
 const ROUTINES: Record<CityId, Routine[]> = {
   mumbai: [
-    { from: 'bandra', to: 'churchgate', deadline: 570, slack: 13, days: WEEK, rate: 0.82, fare: 0.05 },
-    { from: 'churchgate', to: 'bandra', deadline: 1140, slack: 13, days: WEEK, rate: 0.74, fare: 0.05 },
+    { from: 'bandra', to: 'churchgate', deadline: 570, slack: 11, days: WEEK, rate: 0.82, fare: 0.05 },
+    { from: 'churchgate', to: 'bandra', deadline: 1140, slack: 10, days: WEEK, rate: 0.74, fare: 0.05 },
     { from: 'bandra', to: 'bkc', deadline: 660, slack: 9, days: [1, 3], rate: 0.5, fare: 0.3 },
     { from: 'andheri', to: 'ghatkopar', deadline: 1080, slack: 8, days: [2, 4], rate: 0.45, fare: 0.1 },
     { from: 'dadar', to: 'thane', deadline: 720, slack: 11, days: [5], rate: 0.6, fare: 0.1 },
@@ -68,13 +68,13 @@ export function seedHistory(today: string): { trips: TripRecord[]; learned: Lear
         const legs: TripLeg[] = [];
         plan.legs.forEach((leg, i) => {
           const m = legDelay(leg, positionOf(plan.legs, i), ctx);
-          let delay = gammaDraw(m.mean * rough, m.sd * rough, rand);
+          let delay = gammaDraw(m.mean * rough * 0.74, m.sd * rough * 0.8, rand);
           const disrupted = leg.mode !== 'walk' && rand() < (leg.mode === 'metro' ? 0.03 : 0.085);
           if (disrupted) {
             const extra = 8 + rand() * 11;
             delay += extra;
-            if (rand() < 0.62) {
-              avoided += extra * 0.75;
+            if (rand() < 0.78) {
+              avoided += extra * 0.85;
               changes.push(`Switched away from ${legLabel(leg)} at ${leg.from.name} after a ${Math.round(extra)} min hold.`);
             }
           }

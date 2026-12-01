@@ -39,8 +39,8 @@ export function WeekChart({ weeks }: { weeks: WeekPoint[] }) {
         <circle key={w.week} cx={px(w)} cy={y(w.onTime)} r={i === shown ? 5 : 4} fill={i === worst ? '#D6342C' : '#0E1317'} stroke="#fff" strokeWidth="2" />
       ))}
       {tip && (
-        <text x={Math.min(W - 120, Math.max(120, px(tip)))} y={y(tip.onTime) < 60 ? y(tip.onTime) + 26 : y(tip.onTime) - 14} textAnchor="middle" fontSize="13" className="fill-ink" stroke="#fff" strokeWidth="5" paintOrder="stroke">
-          Week of {shortDate(tip.week).slice(4)}: {percent(tip.onTime)} of {tip.trips}
+        <text x={W - 24} y={H - 46} textAnchor="end" fontSize="13" className="fill-ink" stroke="#fff" strokeWidth="6" paintOrder="stroke">
+          Week of {shortDate(tip.week).slice(4)}: {percent(tip.onTime)} of {tip.trips} trips{shown === worst ? ', the lowest' : ''}
         </text>
       )}
       {weeks.map((w, i) => (
@@ -81,23 +81,23 @@ export function DelayHeatmap({ cells }: { cells: HeatCell[] }) {
   // A slot needs a few runs before it can be called the worst.
   const solid = cells.filter((c) => c.n >= 3);
   const worst = (solid.length ? solid : cells).reduce<HeatCell | null>((a, c) => (!a || c.mean > a.mean ? c : a), null);
-  const max = Math.max(1, ...cells.map((c) => c.mean));
+  const max = Math.max(1, worst?.mean ?? 0);
   const shown = hover ?? worst;
   const pad = (h: number): string => String(h).padStart(2, '0');
   const W = 24;
-  const H = 28;
+  const H = 26;
   return (
     <figure>
-      <svg viewBox={`0 0 ${40 + hours.length * W} ${7 * H + 24}`} className="w-full" role="img" aria-label="Average delay by weekday and hour" onMouseLeave={() => setHover(null)}>
-        {WEEKDAYS.map((d, i) => <text key={d} x="0" y={i * H + 18} fontSize="11" className="fill-soft">{d}</text>)}
-        {hours.map((h, i) => (h % 3 === 0 ? <text key={h} x={40 + i * W + W / 2} y={7 * H + 16} textAnchor="middle" fontSize="10" className="num fill-soft">{pad(h)}</text> : null))}
+      <svg viewBox={`0 0 ${32 + hours.length * W} ${7 * H + 24}`} className="w-full" role="img" aria-label="Average delay by weekday and hour" onMouseLeave={() => setHover(null)}>
+        {WEEKDAYS.map((d, i) => <text key={d} x="0" y={i * H + 17} fontSize="8.5" className="fill-soft">{d}</text>)}
+        {hours.map((h, i) => (h % 3 === 0 ? <text key={h} x={32 + i * W + W / 2} y={7 * H + 14} textAnchor="middle" fontSize="8.5" className="num fill-soft">{pad(h)}</text> : null))}
         {WEEKDAYS.map((_, day) => hours.map((hour, i) => {
           const c = cells.find((x) => x.day === day && x.hour === hour);
           const top = !!c && c === worst;
           return (
             <rect
-              key={`${day}-${hour}`} x={40 + i * W + 1} y={day * H + 1} width={W - 2} height={H - 2}
-              fill={!c ? '#fff' : top ? '#D6342C' : '#0E1317'} fillOpacity={!c || top ? 1 : 0.1 + 0.8 * (c.mean / max)}
+              key={`${day}-${hour}`} x={32 + i * W + 1} y={day * H + 1} width={W - 2} height={H - 2}
+              fill={!c ? '#fff' : top ? '#D6342C' : '#0E1317'} fillOpacity={!c || top ? 1 : 0.1 + 0.75 * Math.min(1, c.mean / max)}
               stroke={c && c === shown ? '#0E1317' : '#E4E7E9'} strokeWidth={c && c === shown ? 1.5 : 1}
               onMouseEnter={() => setHover(c ?? null)}
             />

@@ -39,7 +39,12 @@ const scenes = {
   disruption: [`/results${q('mumbai', 'thane', 'nariman')}`, async (p) => { await startTrip(p); await inject(p); }],
   insights: ['/insights?city=mumbai'],
   trips: ['/trips?city=mumbai'],
-  architecture: ['/architecture?city=mumbai'],
+  architecture: ['/architecture?city=mumbai', async (p) => {
+    await p.getByRole('button', { name: 'Run with my last search' }).click();
+    await p.waitForTimeout(800);
+    await p.getByRole('button', { name: 'Pause' }).click();
+    while (!(await p.getByRole('button', { name: 'Next', exact: true }).isDisabled())) await p.getByRole('button', { name: 'Next', exact: true }).click();
+  }],
   empty: ['/journey'],
 };
 async function startTrip(p) {
