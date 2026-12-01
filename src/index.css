@@ -1,0 +1,166 @@
+@import '@fontsource-variable/geist/wght.css';
+@import '@fontsource-variable/geist-mono/wght.css';
+@import 'tailwindcss';
+
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-ink: #0e1317;
+  --color-soft: #5b6670;
+  --color-hair: #e4e7e9;
+  --color-rule: #0e1317;
+  --color-now: #d6342c;
+  --color-stage: #131c23;
+  --color-wash: #f6f7f8;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --font-sans: 'Geist Variable', 'Hanken Grotesk', system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', 'JetBrains Mono', ui-monospace, monospace;
+
+  --text-2xs: 11px;
+  --text-2xs--line-height: 16px;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --ease-damp: cubic-bezier(0.22, 0.8, 0.24, 1);
+  --breakpoint-*: initial;
+  --breakpoint-sm: 600px;
+  --breakpoint-md: 900px;
+  --breakpoint-lg: 1200px;
+}
+
+@layer base {
+  * {
+    border-color: var(--color-hair);
+  }
+  html {
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-ink);
+    background: #fff;
+    -webkit-font-smoothing: antialiased;
+    scrollbar-gutter: stable;
+  }
+  body {
+    min-height: 100dvh;
+    font-size: 14px;
+    line-height: 24px;
+    background-color: #fff;
+    background-image: linear-gradient(to right, rgb(14 19 23 / 0.06) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(14 19 23 / 0.06) 1px, transparent 1px);
+    background-size: 32px 32px;
+    background-position: -1px 23px;
+  }
+  button,
+  [role='button'],
+  summary,
+  select {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 3px;
+    /* The offset gap carries a thin red line. */
+    box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--color-now);
+  }
+  ::selection {
+    background: var(--color-ink);
+    color: #fff;
+  }
+  input[type='time']::-webkit-calendar-picker-indicator,
+  input[type='date']::-webkit-calendar-picker-indicator {
+    opacity: 0.7;
+  }
+}
+
+@utility num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+@utility eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--color-soft);
+}
+@utility field {
+  width: 100%;
+  height: 48px;
+  border: 1px solid var(--color-ink);
+  background: #fff;
+  padding: 0 16px;
+  font-size: 15px;
+  color: var(--color-ink);
+  &::placeholder {
+    color: var(--color-soft);
+    opacity: 1;
+  }
+}
+
+/* Native range inputs sit invisibly on top of drawn scrubbers, so keyboard and touch work. */
+.scrub {
+  appearance: none;
+  background: transparent;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: ew-resize;
+}
+.scrub:disabled {
+  cursor: not-allowed;
+}
+.scrub::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 40px;
+  background: transparent;
+}
+.scrub::-moz-range-thumb {
+  width: 16px;
+  height: 40px;
+  border: 0;
+  background: transparent;
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes pulse-now {
+  50% {
+    opacity: 0.35;
+  }
+}
+.animate-draw {
+  stroke-dasharray: 1;
+  animation: draw 1.6s var(--ease-damp) both;
+}
+.animate-now {
+  animation: pulse-now 2s ease-in-out infinite;
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
