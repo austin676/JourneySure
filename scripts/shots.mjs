@@ -51,7 +51,7 @@ async function startTrip(p) {
   await p.getByRole('button', { name: 'Start journey' }).click();
   await p.getByRole('button', { name: 'Begin live journey' }).click();
   await p.waitForURL(/\/journey\//);
-  await p.waitForTimeout(800);
+  await p.getByLabel('Trip clock').waitFor();
   await p.evaluate(() => {
     const el = document.querySelector('input[aria-label="Trip clock"]');
     const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
