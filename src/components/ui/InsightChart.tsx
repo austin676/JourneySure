@@ -21,7 +21,8 @@ export function WeekChart({ weeks }: { weeks: WeekPoint[] }) {
   const path = line<WeekPoint>().x(px).y((w) => y(w.onTime))(weeks) ?? '';
   const tip = weeks[shown];
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`On-time rate by week, ${weeks.length} weeks`} onMouseLeave={() => setHover(null)}>
+    <div className="overflow-x-auto">
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[600px]" role="img" aria-label={`On-time rate by week, ${weeks.length} weeks`} onMouseLeave={() => setHover(null)}>
       {y.ticks(4).map((v) => (
         <g key={v}>
           <line x1="48" x2={W - 24} y1={y(v)} y2={y(v)} stroke="#0E1317" opacity="0.1" />
@@ -47,6 +48,7 @@ export function WeekChart({ weeks }: { weeks: WeekPoint[] }) {
         <rect key={w.week} x={px(w) - gap / 2} y="0" width={gap} height={H} fill="transparent" onMouseEnter={() => setHover(i)} />
       ))}
     </svg>
+    </div>
   );
 }
 
@@ -88,7 +90,8 @@ export function DelayHeatmap({ cells }: { cells: HeatCell[] }) {
   const H = 26;
   return (
     <figure>
-      <svg viewBox={`0 0 ${32 + hours.length * W} ${7 * H + 24}`} className="w-full" role="img" aria-label="Average delay by weekday and hour" onMouseLeave={() => setHover(null)}>
+      <div className="overflow-x-auto">
+      <svg viewBox={`0 0 ${32 + hours.length * W} ${7 * H + 24}`} className="w-full min-w-[480px]" role="img" aria-label="Average delay by weekday and hour" onMouseLeave={() => setHover(null)}>
         {WEEKDAYS.map((d, i) => <text key={d} x="0" y={i * H + 17} fontSize="8.5" className="fill-soft">{d}</text>)}
         {hours.map((h, i) => (h % 3 === 0 ? <text key={h} x={32 + i * W + W / 2} y={7 * H + 14} textAnchor="middle" fontSize="8.5" className="num fill-soft">{pad(h)}</text> : null))}
         {WEEKDAYS.map((_, day) => hours.map((hour, i) => {
@@ -104,6 +107,7 @@ export function DelayHeatmap({ cells }: { cells: HeatCell[] }) {
           );
         }))}
       </svg>
+      </div>
       <figcaption className="mt-2 flex items-center justify-between gap-6 text-[13px]" aria-live="polite">
         <span>
           {shown && (

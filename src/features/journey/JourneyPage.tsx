@@ -208,7 +208,7 @@ function LiveJourney({ journey }: { journey: Journey }) {
           <h2 className="mb-2 text-lg font-medium">Planned and actual</h2>
           <StringLine journey={journey} runs={runs} />
         </div>
-        <div className="border-t border-ink px-6 pt-6 pb-8">
+        <div className="border-t border-ink px-6 pt-6 pb-8 max-md:pb-32">
           <h2 className="mb-2 text-lg font-medium">Trip log</h2>
           <ol className="grid gap-2 text-[13px]" aria-live="polite">
             {journey.events.filter((e) => arrived || e.at <= t + 1).map((e, i) => (

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, percent, Segmented } from '@/components/ui/kit';
-import { ModeTag } from '@/components/ui/kit';
+import { Button, ModeTag, percent, Segmented } from '@/components/ui/kit';
 import { PlaceSearch } from '@/components/ui/PlaceSearch';
 import { PreferenceSelector } from '@/components/ui/PreferenceSelector';
 import { networks } from '@/data';
@@ -143,7 +142,7 @@ export function PlanPage() {
           )}
         </div>
 
-        <div className="mt-6 grid grid-cols-[136px_1fr] gap-4">
+        <div className="mt-6 grid gap-4 sm:grid-cols-[136px_1fr]">
           <div>
             <label htmlFor="by" className="eyebrow mb-1 block">Arrive by</label>
             <input

@@ -25,6 +25,7 @@ const ll = ([lat, lon]: [number, number]): LatLon => ({ lat, lon });
 export default function FlatMap({ model, hud, onPick }: RendererProps) {
   const svg = useRef<SVGSVGElement>(null);
   const labels = useRef<SVGGElement>(null);
+  const sea = useRef<SVGPathElement>(null);
   const vehicles = useRef<SVGPathElement>(null);
   const you = useRef<SVGGElement>(null);
   const cam = useRef({ x: 0, y: 0, span: 30, age: 0 });
@@ -47,7 +48,8 @@ export default function FlatMap({ model, hud, onPick }: RendererProps) {
     const still = prefersReducedMotion();
     const loop = (now: number): void => {
       raf = requestAnimationFrame(loop);
-      const dt = Math.min(0.1, (now - last) / 1000);
+      // The first frame can be stamped before this effect ran, so never step backwards.
+      const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
       last = now;
       const el = svg.current;
       if (!el || document.hidden || el.clientHeight < 120) return;
@@ -66,7 +68,8 @@ export default function FlatMap({ model, hud, onPick }: RendererProps) {
       el.setAttribute('viewBox', `${c.x - c.span / 2} ${-c.y - c.span / aspect / 2} ${c.span} ${c.span / aspect}`);
       if (frameNo++ % 6 === 0) {
         hud.scale(c.span / box.w);
-        // Place names keep a readable size at every zoom.
+        // Place names and sea lines keep their size at every zoom.
+        sea.current?.setAttribute('stroke-width', String(c.span / box.w));
         labels.current?.setAttribute('font-size', String((c.span / box.w) * 10));
         vehicles.current?.setAttribute('d', dots(city, vehiclesAt(net, currentTime(live))));
       }
@@ -150,7 +153,7 @@ export default function FlatMap({ model, hud, onPick }: RendererProps) {
     >
       <defs>
         <pattern id="sea" width="1" height="0.5" patternUnits="userSpaceOnUse">
-          <path d="M0 0.25H1" stroke="#0E1317" strokeWidth="0.012" opacity="0.22" />
+          <path ref={sea} d="M0 0.25H1" stroke="#0E1317" strokeWidth="0.012" opacity="0.22" />
         </pattern>
       </defs>
       {net.geo.land.length > 0 && (

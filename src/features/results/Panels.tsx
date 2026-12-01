@@ -120,7 +120,7 @@ export function ComparePanel({ plans, a, b, axis, deadline, onPick }: { plans: S
         {select('b', b, a)}
       </div>
       <div className="relative grid gap-6 border-y border-ink pt-6 pb-8">
-        <span aria-hidden="true" className="absolute inset-y-0 w-px bg-now" style={{ left: `${axisX(axis, deadline)}%` }} />
+        <span aria-hidden="true" className="absolute inset-y-0 -ml-px w-0.5 bg-now" style={{ left: `${axisX(axis, deadline)}%` }} />
         <span className="absolute bottom-1 -translate-x-1/2 bg-white px-1 num text-2xs" style={{ left: `${axisX(axis, deadline)}%` }}>{clock(deadline)}</span>
         {[a, b].map((p) => (
           <div key={p.id}>

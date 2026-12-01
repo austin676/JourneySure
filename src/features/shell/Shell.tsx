@@ -149,8 +149,8 @@ export function Shell() {
             type="button" onClick={() => setPalette(true)} aria-label="Search pages and places" aria-keyshortcuts="Control+K Meta+K"
             className="flex items-center gap-3 border-l border-ink px-4 text-[14px] text-soft transition-colors duration-300 hover:bg-wash hover:text-ink"
           >
-            <span className="max-lg:hidden">Go to</span>
-            <kbd className="border border-hair bg-white px-1.5 num text-2xs text-ink">Ctrl K</kbd>
+            <span className="md:max-lg:hidden">Go to</span>
+            <kbd className="max-md:hidden border border-hair bg-white px-1.5 num text-2xs text-ink">Ctrl K</kbd>
           </button>
           <div className="flex items-center border-l border-ink px-6 max-lg:hidden">
             <ISTClock />

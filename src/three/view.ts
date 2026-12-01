@@ -66,7 +66,9 @@ export function useStageModel(): StageModel {
 
   return useMemo((): StageModel => {
     if (leg && journey && journey.query.city === city) {
-      const focusId = hoverLeg ?? legId;
+      // Once arrived, pull back to show the whole trip unless an earlier leg is picked.
+      const finished = journey.status === 'arrived' && legId === journey.legs[journey.legs.length - 1].id;
+      const focusId = hoverLeg ?? (finished ? null : legId);
       return {
         city, view: 'journey', live: true,
         routes: [
@@ -91,7 +93,7 @@ export function useStageModel(): StageModel {
       origin: draft.fromId ? resolvePoint(city, draft.fromId) : null,
       dest: draft.toId ? resolvePoint(city, draft.toId) : null,
     };
-    // eslint-style note: `leg` changes identity each render; its id and presence are what matter.
+    // `leg` is a new object every render; only its id and whether it exists matter.
   }, [city, draft, result, selected, hoverLeg, journey, onResults, legId, !!leg]);
 }
 

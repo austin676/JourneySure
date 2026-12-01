@@ -171,7 +171,7 @@ export function ResultsPage() {
                 />
                 {/* The deadline rule, redrawn per row so it lines up with each arrival curve. */}
                 <div className="pointer-events-none absolute right-6 bottom-2 left-6 h-[60px] md:right-8 md:left-8" aria-hidden="true">
-                  <span className="absolute inset-y-0 w-px bg-now" style={{ left: `${axisX(axis, query.deadline)}%` }} />
+                  <span className="absolute inset-y-0 -ml-px w-0.5 bg-now" style={{ left: `${axisX(axis, query.deadline)}%` }} />
                 </div>
               </motion.div>
             ))}

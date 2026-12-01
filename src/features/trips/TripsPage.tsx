@@ -199,7 +199,7 @@ export function TripsPage() {
   return (
     <main className="mx-auto max-w-[1376px] px-4 pb-16 md:px-8">
       <h1 className="py-8 text-[40px] leading-[44px] font-medium tracking-[-0.035em]">Trips in {networks[city].name}</h1>
-      <div className="grid gap-px border border-ink bg-ink lg:grid-cols-[440px_1fr]">
+      <div className="grid grid-cols-1 gap-px border border-ink bg-ink lg:grid-cols-[440px_1fr]">
         <div className="flex flex-col gap-px bg-ink">
           <section className="bg-white p-6">
             <div className="flex items-center justify-between gap-4">
@@ -260,7 +260,7 @@ export function TripsPage() {
           </section>
         </div>
 
-        <section className="bg-white">
+        <section className="min-w-0 bg-white">
           <div className="flex flex-wrap items-center gap-4 border-b border-ink p-6">
             <input type="search" className="field h-10 min-w-48 flex-1 text-[14px]" placeholder="Search by place, line or date" aria-label="Search trips" value={text} onChange={(e) => set('q', e.target.value)} />
             <Segmented<Outcome | 'all'>

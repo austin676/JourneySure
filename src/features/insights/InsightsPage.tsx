@@ -14,7 +14,7 @@ const isRange = (v: string | null): v is Range => v === '14' || v === '30' || v 
 
 function Panel({ title, note, className, children }: { title: string; note?: string; className?: string; children: ReactNode }) {
   return (
-    <section className={cx('bg-white p-6 md:p-8', className)}>
+    <section className={cx('min-w-0 bg-white p-6 md:p-8', className)}>
       <h2 className="text-lg font-medium">{title}</h2>
       {note && <p className="mb-4 max-w-[60ch] text-[13px] leading-5 text-soft">{note}</p>}
       {children}
@@ -84,7 +84,7 @@ export function InsightsPage() {
           <Link to={`/plan?city=${city}`} className="inline-flex h-12 items-center underline underline-offset-4">Plan a journey</Link>
         </Empty>
       ) : (
-        <div className="grid gap-px border border-ink bg-ink md:grid-cols-12">
+        <div className="grid grid-cols-1 gap-px border border-ink bg-ink md:grid-cols-12">
           <Panel className="md:col-span-8" title="On time by week" note="Share of trips that met their deadline, with or without a fallback.">
             <WeekChart weeks={data.weeks} />
           </Panel>
@@ -104,7 +104,7 @@ export function InsightsPage() {
             )}
           </Panel>
 
-          <div className="flex flex-col gap-px bg-ink md:col-span-5">
+          <div className="flex min-w-0 flex-col gap-px bg-ink md:col-span-5">
           <Panel title="Reliability by corridor" note={`Share of runs within ${ON_TIME_MIN} minutes of plan. The small figure is the number of runs.`}>
             <CorridorBars rows={data.corridors} />
           </Panel>
@@ -131,7 +131,7 @@ export function InsightsPage() {
               </table>
             </Panel>
           </div>
-          <div className="flex flex-col gap-px bg-ink md:col-span-7">
+          <div className="flex min-w-0 flex-col gap-px bg-ink md:col-span-7">
             <Panel title="When delays happen" note="Average delay per leg, by weekday and the hour the leg starts.">
               <DelayHeatmap cells={data.heat} />
             </Panel>

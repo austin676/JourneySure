@@ -1,11 +1,11 @@
 # Build plan
-- [ ] M0 Scaffold, CLAUDE.md, tokens, layout shell, routing
-- [ ] M1 Network data for both cities, gazetteer
-- [ ] M2 Engine: construction, providers, risk, ranking, fallback, validation, unit tests
-- [ ] M3 Plan and Results pages, leg strips on the deadline datum, explain drawer, compare (screenshots)
-- [ ] M4 3D scene, 2D fallback, camera moves, plan and leg focus
-- [ ] M5 Trip clock, Journey page, disruptions, fallback acceptance, summary, learning loop (screenshots)
-- [ ] M6 Handoff sheet, Trips, saved places, repeat commutes
-- [ ] M7 Insights on 60+ days of history (screenshots)
-- [ ] M8 Architecture page with the pulse run
-- [ ] M9 Intro, palette, states, keyboard, reduced motion, responsive, performance, acceptance (screenshots)
+- [x] M0 Scaffold, CLAUDE.md, tokens, layout shell, routing
+- [x] M1 Network data for both cities, gazetteer
+- [x] M2 Engine: construction, providers, risk, ranking, fallback, validation, unit tests
+- [x] M3 Plan and Results pages, leg strips on the deadline datum, explain drawer, compare (screenshots)
+- [x] M4 3D scene, 2D fallback, camera moves, plan and leg focus
+- [x] M5 Trip clock, Journey page, disruptions, fallback acceptance, summary, learning loop (screenshots)
+- [x] M6 Handoff sheet, Trips, saved places, repeat commutes
+- [x] M7 Insights on 60+ days of history (screenshots)
+- [x] M8 Architecture page with the pulse run
+- [x] M9 Intro, palette, states, keyboard, reduced motion, responsive, performance, acceptance (screenshots)
