@@ -4,14 +4,23 @@
 
 @theme {
   --color-*: initial;
-  --color-white: #ffffff;
-  --color-ink: #0e1317;
-  --color-soft: #5b6670;
-  --color-hair: #e4e7e9;
-  --color-rule: #0e1317;
-  --color-now: #d6342c;
-  --color-stage: #131c23;
-  --color-wash: #f6f7f8;
+  --color-paper: #F4F1EA;
+  --color-panel: #FBFAF6;
+  --color-white: #FBFAF6;
+  --color-ink: #14181F;
+  --color-soft: #545D68;
+  --color-hair: rgb(20 24 31 / 0.16);
+  --color-rule: #14181F;
+  --color-deadline: #D63027;
+  --color-now: #D63027;
+  --color-ok: #1F7A4D;
+  --color-warn: #C98A00;
+  --color-rail: #1F4FA3;
+  --color-metro: #7B3FA0;
+  --color-bus: #C2561B;
+  --color-bike: #D4A017;
+  --color-stage: #131C23;
+  --color-wash: #EAE6DC;
   --color-transparent: transparent;
   --color-current: currentColor;
 
@@ -29,6 +38,31 @@
   --breakpoint-lg: 1200px;
 }
 
+:root {
+  --grid-line: rgb(20 24 31 / 0.06);
+}
+
+html[data-theme='night'] {
+  color-scheme: dark;
+  --color-paper: #0E1A2B;
+  --color-panel: #132238;
+  --color-white: #132238;
+  --color-ink: #D8EEFF;
+  --color-soft: #85A7C7;
+  --color-hair: rgb(125 211 252 / 0.18);
+  --color-rule: #7DD3FC;
+  --color-deadline: #D63027;
+  --color-now: #D63027;
+  --color-ok: #34B374;
+  --color-warn: #E5A922;
+  --color-rail: #5B8DEF;
+  --color-metro: #B27CE0;
+  --color-bus: #E07A3F;
+  --color-bike: #E6BC3C;
+  --color-wash: #1A2D48;
+  --grid-line: rgb(125 211 252 / 0.07);
+}
+
 @layer base {
   * {
     border-color: var(--color-hair);
@@ -37,7 +71,7 @@
     font-family: var(--font-sans);
     font-variant-numeric: tabular-nums;
     color: var(--color-ink);
-    background: #fff;
+    background: var(--color-paper);
     -webkit-font-smoothing: antialiased;
     scrollbar-gutter: stable;
   }
@@ -45,9 +79,9 @@
     min-height: 100dvh;
     font-size: 14px;
     line-height: 24px;
-    background-color: #fff;
-    background-image: linear-gradient(to right, rgb(14 19 23 / 0.06) 1px, transparent 1px),
-      linear-gradient(to bottom, rgb(14 19 23 / 0.06) 1px, transparent 1px);
+    background-color: var(--color-paper);
+    background-image: linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
     background-size: 32px 32px;
     background-position: -1px 23px;
   }
@@ -64,11 +98,11 @@
     outline: 2px solid var(--color-ink);
     outline-offset: 3px;
     /* The offset gap carries a thin red line. */
-    box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--color-now);
+    box-shadow: 0 0 0 2px var(--color-paper), 0 0 0 3px var(--color-deadline);
   }
   ::selection {
     background: var(--color-ink);
-    color: #fff;
+    color: var(--color-paper);
   }
   input[type='time']::-webkit-calendar-picker-indicator,
   input[type='date']::-webkit-calendar-picker-indicator {
@@ -91,7 +125,7 @@
   width: 100%;
   height: 48px;
   border: 1px solid var(--color-ink);
-  background: #fff;
+  background: var(--color-panel);
   padding: 0 16px;
   font-size: 15px;
   color: var(--color-ink);

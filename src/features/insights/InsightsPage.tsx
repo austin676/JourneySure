@@ -2,6 +2,7 @@ import { useMemo, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CorridorBars, DelayHeatmap, SaveGrid, Spark, WeekChart } from '@/components/ui/InsightChart';
 import { Button, cx, Empty, ModeTag, percent, Segmented } from '@/components/ui/kit';
+import { MODES, riskTone } from '@/components/ui/modes';
 import { networks } from '@/data';
 import { MODE_NAME } from '@/engine/construct';
 import { buildInsights, ON_TIME_MIN } from '@/engine/insights';
@@ -57,7 +58,7 @@ export function InsightsPage() {
       <header className="grid items-end gap-x-12 gap-y-6 py-8 md:grid-cols-[1fr_auto]">
         <div>
           <h1 className="text-[40px] leading-[44px] font-medium tracking-[-0.035em] text-balance">
-            {data.trips ? <>You made <span className="num tracking-[-0.06em]">{percent(data.onTimeRate)}</span> of your deadlines in {net.name}</> : `Insights for ${net.name}`}
+            {data.trips ? <>You made <span className={cx('num tracking-[-0.06em]', riskTone(data.onTimeRate).textClass)}>{percent(data.onTimeRate)}</span> of your deadlines in {net.name}</> : `Insights for ${net.name}`}
           </h1>
           {data.trips > 0 && (
             <p className="mt-2 text-soft">
@@ -70,11 +71,39 @@ export function InsightsPage() {
             label="Date range" size="sm" value={range} onChange={(v) => set('range', v)}
             options={[{ id: '14', label: '14 days' }, { id: '30', label: '30 days' }, { id: 'all', label: 'All' }]}
           />
-          <Segmented<Mode | 'all'>
-            label="Mode" size="sm" value={mode} onChange={(v) => set('mode', v)}
-            options={[{ id: 'all', label: 'All modes' }, ...modes.map((m) => ({ id: m, label: MODE_NAME[m] }))]}
-            className="max-sm:grid max-sm:w-full max-sm:grid-cols-3"
-          />
+          <div role="group" aria-label="Mode filter" className="inline-flex flex-wrap border border-ink bg-white">
+            <button
+              type="button"
+              aria-pressed={mode === 'all'}
+              onClick={() => set('mode', 'all')}
+              className={cx(
+                'h-8 px-2.5 text-[13px] whitespace-nowrap transition-colors duration-300 ease-damp',
+                mode === 'all' ? 'bg-ink text-paper' : 'hover:bg-wash',
+              )}
+            >
+              All modes
+            </button>
+            {modes.map((m) => {
+              const ms = MODES[m];
+              const active = mode === m;
+              return (
+                <button
+                  key={m}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => set('mode', m)}
+                  className={cx(
+                    'flex h-8 items-center gap-1.5 border-l border-ink px-2.5 text-[13px] whitespace-nowrap transition-colors duration-300 ease-damp',
+                    !active && 'hover:bg-wash',
+                  )}
+                  style={active ? { backgroundColor: ms.color, color: ms.tagText } : undefined}
+                >
+                  <span className="h-2.5 w-1" style={{ backgroundColor: active ? ms.tagText : ms.color }} aria-hidden="true" />
+                  {MODE_NAME[m]}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </header>
 
@@ -124,7 +153,7 @@ export function InsightsPage() {
                       <td className="py-2"><ModeTag mode={m.mode} /></td>
                       <td className="text-right num">{m.runs}</td>
                       <td className="text-right num">{m.meanDelay.toFixed(1)} min</td>
-                      <td className="text-right num">{percent(m.reliability)}</td>
+                      <td className={cx('text-right font-medium num', riskTone(m.reliability).textClass)}>{percent(m.reliability)}</td>
                     </tr>
                   ))}
                 </tbody>

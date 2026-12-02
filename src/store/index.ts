@@ -107,19 +107,23 @@ interface TripsSlice {
   removeRoutine: (id: string) => void;
 }
 
+export type SheetTheme = 'day' | 'night';
+
 interface UiSlice {
   /** Opening: the dive, then the gate opening onto the page. Not saved, so it plays on every load. */
   intro: 'dive' | 'open' | 'done';
   paletteOpen: boolean;
+  theme: SheetTheme;
   setIntro: (phase: UiSlice['intro']) => void;
   setPalette: (open: boolean) => void;
+  setTheme: (theme: SheetTheme) => void;
 }
 
 export type Store = CitySlice & SearchSlice & PlansSlice & JourneySlice & ClockSlice & TripsSlice & UiSlice;
 type Slice<T> = StateCreator<Store, [], [], T>;
 
 const citySlice: Slice<CitySlice> = (set, get) => ({
-  city: 'mumbai',
+  city: 'pune',
   setCity: (city) => {
     if (city !== get().city) set({ city, selectedPlan: null, hoverLeg: null });
   },
@@ -261,11 +265,22 @@ const tripsSlice: Slice<TripsSlice> = (set) => ({
   removeRoutine: (id) => set((s) => ({ routines: s.routines.filter((r) => r.id !== id) })),
 });
 
+function applyTheme(theme: SheetTheme): void {
+  if (typeof document === 'undefined') return;
+  if (theme === 'night') document.documentElement.dataset.theme = 'night';
+  else delete document.documentElement.dataset.theme;
+}
+
 const uiSlice: Slice<UiSlice> = (set) => ({
   intro: 'done',
   paletteOpen: false,
+  theme: 'day',
   setIntro: (intro) => set({ intro }),
   setPalette: (paletteOpen) => set({ paletteOpen }),
+  setTheme: (theme) => {
+    applyTheme(theme);
+    set({ theme });
+  },
 });
 
 export const useStore = create<Store>()((...a) => ({
@@ -280,9 +295,9 @@ export const useStore = create<Store>()((...a) => ({
 
 // ---- persistence ----------------------------------------------------------
 
-const STORAGE_KEY = 'journeysure.v1';
+const STORAGE_KEY = 'journeysure.v2';
 const KEEP = [
-  'city', 'drafts', 'preference', 'recents', 'saved', 'journey', 'learning', 'trips', 'learned', 'learnedVersion', 'routines',
+  'city', 'drafts', 'preference', 'recents', 'saved', 'journey', 'learning', 'trips', 'learned', 'learnedVersion', 'routines', 'theme',
 ] as const satisfies readonly (keyof Store)[];
 
 function load(): void {
@@ -296,6 +311,7 @@ function load(): void {
     // Storage blocked or unreadable: start fresh for this visit.
   }
   const s = useStore.getState();
+  applyTheme(s.theme);
   if (!s.trips.length) useStore.setState(seedHistory(nowIST().date));
   if (s.journey) {
     const end = runsOf(s.journey)[s.journey.legs.length - 1].arrive;

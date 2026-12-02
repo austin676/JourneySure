@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { cx, ModeTag, percent, signed } from '@/components/ui/kit';
+import { riskTone } from '@/components/ui/modes';
 import { axisX, LegStrip, type Axis } from '@/components/ui/LegStrip';
 import { legLabel } from '@/engine/construct';
 import { FLOOR, PREFERENCES } from '@/engine/rank';
@@ -32,7 +33,7 @@ export function ExplainPanel({ plan, deadline, preference }: { plan: ScoredPlan;
   return (
     <div className="grid gap-10">
       <section>
-        <p className="num text-[48px] leading-none tracking-[-0.05em]">{percent(risk.p, 1)}</p>
+        <p className={cx('num text-[48px] leading-none font-medium tracking-[-0.05em]', riskTone(risk.p).textClass)}>{percent(risk.p, 1)}</p>
         <p className="mt-3 max-w-[50ch] text-soft">
           Chance of reaching the destination by {clock(deadline)} if you leave at {clock(plan.depart)}. Eight trips in ten arrive
           between <span className="num text-ink">{clock(risk.p10)}</span> and <span className="num text-ink">{clock(risk.p90)}</span>.

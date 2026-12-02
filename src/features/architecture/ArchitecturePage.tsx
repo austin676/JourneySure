@@ -5,6 +5,16 @@ import { clock } from '@/engine/time';
 import { draftToQuery, useStore } from '@/store';
 import { describeNodes } from './nodeData';
 
+const STAGE_COLOR: Record<string, string> = {
+  'Input and validation': 'var(--color-ink)',
+  'Planning and analysis': 'var(--color-rail)',
+  Execution: 'var(--color-deadline)',
+  'Completion and learning': 'var(--color-ok)',
+};
+
+function StageBar({ name }: { name: string }) {
+  return <span aria-hidden="true" className="mb-4 block h-[3px] w-10" style={{ backgroundColor: STAGE_COLOR[name] ?? 'var(--color-ink)' }} />;
+}
 const PAUSE_MS = PULSE_SECONDS * 1000 + 900;
 const titleOf = (id: NodeId): string => NODES.find((n) => n.id === id)!.title.join(' ');
 
@@ -37,15 +47,15 @@ function DelayBranch() {
   return (
     <svg viewBox="0 0 280 152" className="mt-3 w-full max-w-[320px]" role="img" aria-label="Delay detected? No: continue. Yes: switch to a fallback, then keep checking.">
       <defs>
-        <marker id="flow-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0.5 L7.5 4 L0 7.5 Z" fill="#0E1317" /></marker>
+        <marker id="flow-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0.5 L7.5 4 L0 7.5 Z" fill="var(--color-ink)" /></marker>
       </defs>
-      <g fill="none" stroke="#0E1317">
-        <path d="M76 8 L148 48 L76 88 L4 48 Z" fill="#fff" />
-        <path d="M148 48 H176" markerEnd="url(#flow-arrow)" />
-        <path d="M76 88 V128 H168" markerEnd="url(#flow-arrow)" />
+      <g fill="none" stroke="var(--color-ink)">
+        <path d="M76 8 L148 48 L76 88 L4 48 Z" fill="var(--color-panel)" />
+        <path d="M148 48 H176" markerEnd="url(#flow-arrow)" stroke="var(--color-ok)" strokeWidth="1.5" />
+        <path d="M76 88 V128 H168" markerEnd="url(#flow-arrow)" stroke="var(--color-deadline)" strokeWidth="1.5" />
         <path d="M228 108 V74 H120" markerEnd="url(#flow-arrow)" strokeDasharray="3 3" />
-        <rect x="180" y="32" width="96" height="32" fill="#fff" />
-        <rect x="172" y="108" width="104" height="36" fill="#fff" />
+        <rect x="180" y="32" width="96" height="32" fill="var(--color-panel)" stroke="var(--color-ok)" strokeWidth="1.5" />
+        <rect x="172" y="108" width="104" height="36" fill="var(--color-panel)" stroke="var(--color-bus)" strokeWidth="1.5" />
       </g>
       <g fontSize="12" className="fill-ink" textAnchor="middle">
         <text x="76" y="45">Delay</text>
@@ -172,6 +182,7 @@ export function ArchitecturePage() {
         <ol className="mt-6 grid gap-px border border-ink bg-ink md:grid-cols-2 lg:grid-cols-[1fr_1.25fr_1.25fr_1fr]">
           {STAGES.map((stage) => (
             <li key={stage.name} className="bg-white p-6">
+              <StageBar name={stage.name} />
               <h3 className="text-lg leading-6 font-medium">{stage.name}</h3>
               <ol className="mt-5 border-l border-ink">
                 {stage.steps.map((s, i) => {

@@ -14,6 +14,19 @@ export interface ArchNode {
   w: number;
 }
 const H = 88;
+
+const NODE_COLOR: Record<NodeId, string> = {
+  ui: 'var(--color-ink)',
+  api: 'var(--color-ink)',
+  integration: 'var(--color-rail)',
+  construction: 'var(--color-metro)',
+  risk: 'var(--color-warn)',
+  ranking: 'var(--color-ok)',
+  fallback: 'var(--color-bus)',
+  monitoring: 'var(--color-deadline)',
+  data: 'var(--color-ok)',
+  insight: 'var(--color-rail)',
+};
 export const NODES: ArchNode[] = [
   { id: 'ui', title: ['User Interface'], idle: 'Search, plans, live trip', x: 16, y: 16, w: 216 },
   { id: 'api', title: ['Application / API Layer'], idle: 'Checks every request', x: 16, y: 176, w: 216 },
@@ -89,23 +102,23 @@ export function ArchitectureDiagram({ outputs, step, onOpen }: Props) {
       <svg viewBox="0 0 1256 696" className="block w-full min-w-[960px]" role="group" aria-label="System architecture">
         <defs>
           <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
-            <path d="M0 0.5 L7.5 4 L0 7.5 Z" fill="#0E1317" />
+            <path d="M0 0.5 L7.5 4 L0 7.5 Z" fill="var(--color-ink)" />
           </marker>
         </defs>
-        <rect x="344" y="144" width="904" height="328" fill="#fff" stroke="#0E1317" strokeDasharray="6 4" />
+        <rect x="344" y="144" width="904" height="328" fill="var(--color-panel)" stroke="var(--color-ink)" strokeDasharray="6 4" />
         <text x="1236" y="168" textAnchor="end" fontSize="14" className="fill-ink font-medium">Core processing</text>
 
         <g aria-label="Later: booking, payments, tickets">
-          <rect x="976" y="16" width="264" height={H} fill="#F6F7F8" stroke="#7D8790" strokeDasharray="4 4" />
+          <rect x="976" y="16" width="264" height={H} fill="var(--color-wash)" stroke="var(--color-soft)" strokeDasharray="4 4" />
           <text x="992" y="46" fontSize="15" className="fill-soft">Later</text>
           <text x="992" y="70" fontSize="13" className="fill-soft">Booking, payments, tickets</text>
-          <path d="M648 60 H976" stroke="#7D8790" strokeDasharray="4 4" fill="none" />
+          <path d="M648 60 H976" stroke="var(--color-soft)" strokeDasharray="4 4" fill="none" />
         </g>
 
         {EDGES.map((e) => (
           <g key={e.id}>
-            <path d={e.d} fill="none" stroke="#0E1317" markerEnd="url(#arrow)" />
-            <text x={e.at[0]} y={e.at[1]} textAnchor={e.anchor ?? 'middle'} fontSize="12" className="fill-soft" stroke="#fff" strokeWidth="5" paintOrder="stroke">{e.label}</text>
+            <path d={e.d} fill="none" stroke="var(--color-ink)" markerEnd="url(#arrow)" />
+            <text x={e.at[0]} y={e.at[1]} textAnchor={e.anchor ?? 'middle'} fontSize="12" className="fill-soft" stroke="var(--color-panel)" strokeWidth="5" paintOrder="stroke">{e.label}</text>
           </g>
         ))}
 
@@ -125,8 +138,8 @@ export function ArchitectureDiagram({ outputs, step, onOpen }: Props) {
               }}
             >
               <rect x={n.x - 5} y={n.y - 5} width={n.w + 10} height={H + 10} fill="none" className="stroke-transparent group-focus-visible:stroke-ink" strokeWidth="2" />
-              <rect x={n.x} y={n.y} width={n.w} height={H} fill="#fff" stroke="#0E1317" strokeWidth={on ? 2.5 : 1} className="transition-colors duration-300 group-hover:fill-wash" />
-              {on && <rect x={n.x} y={n.y} width="5" height={H} fill="#D6342C" />}
+              <rect x={n.x} y={n.y} width={n.w} height={H} fill="var(--color-panel)" stroke={on ? 'var(--color-deadline)' : 'var(--color-ink)'} strokeWidth={on ? 2.5 : 1} className="transition-colors duration-300 group-hover:fill-wash" />
+              <rect x={n.x} y={n.y} width={on ? 6 : 4} height={H} fill={on ? 'var(--color-deadline)' : NODE_COLOR[n.id]} />
               <text x={n.x + 16} y={top} fontSize="15" className="fill-ink font-medium">
                 {n.title.map((t, i) => <tspan key={t} x={n.x + 16} dy={i ? 18 : 0}>{t}</tspan>)}
               </text>
@@ -141,7 +154,7 @@ export function ArchitectureDiagram({ outputs, step, onOpen }: Props) {
         })}
         {pulse && (
           <motion.circle
-            key={step} r="6" fill="#D6342C" stroke="#fff" strokeWidth="2"
+            key={step} r="6" fill="var(--color-deadline)" stroke="var(--color-panel)" strokeWidth="2"
             initial={{ cx: pulse.cx[0], cy: pulse.cy[0] }}
             animate={pulse.cx.length > 1 ? { cx: pulse.cx, cy: pulse.cy } : { cx: pulse.cx[0] - 92, cy: pulse.cy[0] + 44 }}
             transition={{ duration: PULSE_SECONDS, times: pulse.cx.length > 1 ? pulse.times : undefined, ease: 'easeInOut' }}

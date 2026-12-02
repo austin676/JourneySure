@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, ModeTag, percent, Segmented } from '@/components/ui/kit';
+import { Button, cx, ModeTag, percent, Segmented } from '@/components/ui/kit';
+import { MODES, riskTone } from '@/components/ui/modes';
 import { PlaceSearch } from '@/components/ui/PlaceSearch';
 import { PreferenceSelector } from '@/components/ui/PreferenceSelector';
 import { networks } from '@/data';
@@ -99,7 +100,7 @@ export function PlanPage() {
       <form onSubmit={submit} noValidate className="px-6 pt-8 pb-8 md:px-8">
         <h1 className="text-[40px] leading-[44px] font-medium tracking-[-0.035em] text-balance">
           Be at {dest ? dest.name : 'your stop'} by{' '}
-          <span className="num tracking-[-0.06em]">{Number.isFinite(draft.deadline) ? clock(draft.deadline) : '--:--'}</span>
+          <span className="num tracking-[-0.06em] text-deadline">{Number.isFinite(draft.deadline) ? clock(draft.deadline) : '--:--'}</span>
         </h1>
         <p className="mt-3 max-w-[44ch] text-soft">
           Set the time you must arrive. You get the latest safe moment to leave, the odds of making it, and a way out if something slips.
@@ -268,8 +269,8 @@ function DepartureBoard({ city, near }: { city: CityId; near: string }) {
           </thead>
           <tbody>
             {rows.map((r) => (
-              <tr key={r.key} className="border-b border-hair last:border-b-0">
-                <td className="w-[104px] py-2 align-top"><ModeTag mode={r.mode} label={r.code} /></td>
+              <tr key={r.key} className="border-b border-hair last:border-b-0" style={{ borderLeft: `3px solid ${MODES[r.mode].color}` }}>
+                <td className="w-[104px] py-2 pl-2.5 align-top"><ModeTag mode={r.mode} label={r.code} /></td>
                 <td className="py-2 pr-2 align-top leading-5">
                   {r.towards}
                   <span className="block text-soft">
@@ -335,9 +336,10 @@ function Commutes({ city }: { city: CityId }) {
           const to = resolvePoint(city, r.toId)?.name;
           if (!date) return null;
           const href = `/results${queryParams({ city, fromId: r.fromId, toId: r.toId, deadline: r.deadline, date, weather: seasonalWeather(city, date) }, { pref: preference })}`;
+          const mainLeg = plan?.legs.find((l) => l.mode !== 'walk') ?? plan?.legs[0];
           return (
-            <li key={r.id} className="border-b border-hair">
-              <Link to={href} className="grid min-h-[72px] grid-cols-[88px_1fr_auto] items-center gap-x-4 py-3 transition-colors duration-300 hover:bg-wash">
+            <li key={r.id} className="border-b border-hair" style={mainLeg ? { borderLeft: `3px solid ${MODES[mainLeg.mode].color}` } : undefined}>
+              <Link to={href} className="grid min-h-[72px] grid-cols-[88px_1fr_auto] items-center gap-x-4 py-3 pl-3 transition-colors duration-300 hover:bg-wash">
                 <span className="num text-[24px] tracking-[-0.04em]">{plan ? clock(plan.depart) : plan === null ? '--:--' : ''}</span>
                 <span className="leading-5">
                   {from} to {to}
@@ -346,8 +348,8 @@ function Commutes({ city }: { city: CityId }) {
                   </span>
                 </span>
                 <span className="text-right num text-[13px] leading-5">
-                  {plan ? percent(plan.risk.p) : ''}
-                  <span className="block text-soft">{shortDate(date)}, by {clock(r.deadline)}</span>
+                  {plan && <span className={cx('font-medium', riskTone(plan.risk.p).textClass)}>{percent(plan.risk.p)}</span>}
+                  <span className="block text-soft">{shortDate(date)}, by <span className="text-deadline">{clock(r.deadline)}</span></span>
                 </span>
               </Link>
             </li>

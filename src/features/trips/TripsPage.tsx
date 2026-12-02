@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Button, cx, Drawer, Empty, ModeTag, Segmented } from '@/components/ui/kit';
+import { MODES } from '@/components/ui/modes';
 import { PlaceSearch } from '@/components/ui/PlaceSearch';
 import { networks } from '@/data';
 import { seasonalWeather } from '@/engine/pipeline';
@@ -24,7 +25,14 @@ function dayText(days: number[]): string {
 
 function OutcomeTag({ outcome }: { outcome: Outcome }) {
   return (
-    <span className={cx('inline-flex h-6 items-center border border-ink px-2 text-[12px] whitespace-nowrap', outcome === 'saved' && 'bg-ink text-white', outcome === 'late' && 'border-dashed')}>
+    <span
+      className={cx(
+        'inline-flex h-6 items-center border px-2 font-medium text-[12px] whitespace-nowrap',
+        outcome === 'ontime' && 'border-ok text-ok',
+        outcome === 'saved' && 'border-warn bg-warn text-[#14181F]',
+        outcome === 'late' && 'border-deadline text-deadline',
+      )}
+    >
       {OUTCOME[outcome]}
     </span>
   );
@@ -35,17 +43,27 @@ function TripRow({ trip }: { trip: TripRecord }) {
   const slack = trip.deadline - trip.actualArrive;
   const date = nextOccurrence(trip.deadline);
   const again = `/results${queryParams({ city: trip.city, fromId: trip.fromId, toId: trip.toId, deadline: trip.deadline, date, weather: seasonalWeather(trip.city, date) })}`;
+  const mainLeg = trip.legs.find((l) => l.mode !== 'walk') ?? trip.legs[0];
+  const transitLegs = trip.legs.filter((l) => l.mode !== 'walk');
   return (
-    <li className="border-b border-hair last:border-b-0">
+    <li className="border-b border-hair last:border-b-0" style={mainLeg ? { borderLeft: `3px solid ${MODES[mainLeg.mode].color}` } : undefined}>
       <button
         type="button" aria-expanded={open} onClick={() => setOpen(!open)} data-testid="trip-row"
-        className="grid w-full grid-cols-[96px_1fr_auto] items-center gap-x-4 px-6 py-3 text-left transition-colors duration-300 hover:bg-wash max-sm:grid-cols-[1fr_auto]"
+        className="grid w-full grid-cols-[96px_1fr_auto] items-center gap-x-4 px-5 py-3 text-left transition-colors duration-300 hover:bg-wash max-sm:grid-cols-[1fr_auto]"
       >
         <span className="text-[13px] text-soft max-sm:col-span-2">{shortDate(trip.date)}</span>
         <span className="min-w-0">
-          <span className="block truncate">{trip.fromName} to {trip.toName}</span>
-          <span className="text-[13px] text-soft">
-            by <span className="num">{clock(trip.deadline)}</span>, arrived <span className="num">{arrivalClock(trip.actualArrive, trip.deadline)}</span>, {slack >= 0 ? `${duration(slack)} to spare` : `${duration(Math.ceil(-slack))} late`}
+          <span className="flex flex-wrap items-center gap-2">
+            <span className="truncate font-medium">{trip.fromName} to {trip.toName}</span>
+            {transitLegs.slice(0, 3).map((l, i) => (
+              <ModeTag key={i} mode={l.mode} label={l.label} />
+            ))}
+          </span>
+          <span className="mt-0.5 block text-[13px] text-soft">
+            by <span className="num">{clock(trip.deadline)}</span>, arrived <span className="num">{arrivalClock(trip.actualArrive, trip.deadline)}</span>,{' '}
+            <span className={cx(trip.outcome === 'late' ? 'text-deadline' : trip.outcome === 'saved' ? 'text-warn' : 'text-ok')}>
+              {slack >= 0 ? `${duration(slack)} to spare` : `${duration(Math.ceil(-slack))} late`}
+            </span>
           </span>
         </span>
         <OutcomeTag outcome={trip.outcome} />
@@ -136,7 +154,7 @@ function RoutineForm({ city, initial, onDone }: { city: CityId; initial: Routine
           {WEEKDAYS.map((d, i) => (
             <button
               key={d} type="button" aria-pressed={days.includes(i)} onClick={() => setDays((x) => (x.includes(i) ? x.filter((v) => v !== i) : [...x, i]))}
-              className={cx('h-10 border-l border-ink text-[13px] transition-colors duration-300 first:border-l-0 focus-visible:relative focus-visible:z-10', days.includes(i) ? 'bg-ink text-white' : 'hover:bg-wash')}
+              className={cx('h-10 border-l border-ink text-[13px] transition-colors duration-300 first:border-l-0 focus-visible:relative focus-visible:z-10', days.includes(i) ? 'bg-ink text-paper' : 'hover:bg-wash')}
             >
               {d}
             </button>
