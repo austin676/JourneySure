@@ -2,6 +2,7 @@ import type { KeyboardEvent } from 'react';
 import { clock, duration } from '@/engine/time';
 import type { ScoredPlan } from '@/engine/types';
 import { cx, percent, RiskBar } from './kit';
+import { riskTone } from './modes';
 import { LegStrip, type Axis } from './LegStrip';
 
 interface Props {
@@ -41,7 +42,7 @@ export function PlanCard({ plan, axis, selected, hoverLeg, onSelect, onHoverLeg,
             </span>
           </span>
           <span className="block text-right">
-            <span className="num text-[22px] leading-7 tracking-[-0.04em]">{percent(plan.risk.p)}</span>
+            <span className={cx('num text-[22px] leading-7 font-medium tracking-[-0.04em]', riskTone(plan.risk.p).textClass)}>{percent(plan.risk.p)}</span>
             <RiskBar p={plan.risk.p} className="mt-1.5" />
           </span>
         </span>

@@ -153,31 +153,31 @@ export default function FlatMap({ model, hud, onPick }: RendererProps) {
     >
       <defs>
         <pattern id="sea" width="1" height="0.5" patternUnits="userSpaceOnUse">
-          <path ref={sea} d="M0 0.25H1" stroke="#0E1317" strokeWidth="0.012" opacity="0.22" />
+          <path ref={sea} d="M0 0.25H1" stroke="var(--color-ink)" strokeWidth="0.012" opacity="0.22" />
         </pattern>
       </defs>
       {net.geo.land.length > 0 && (
         <>
           <rect x="-80" y="-80" width="160" height="160" fill="url(#sea)" />
           {net.geo.land.map((poly, i) => (
-            <path key={i} d={pathOf(city, smoothRing(poly).map(ll), true)} {...stroke} fill="#fff" stroke="#0E1317" strokeWidth={1.25} />
+            <path key={i} d={pathOf(city, smoothRing(poly).map(ll), true)} {...stroke} fill="var(--color-paper)" stroke="var(--color-ink)" strokeWidth={1.25} />
           ))}
         </>
       )}
       {net.geo.rivers.map((r, i) => (
         <g key={i}>
-          <path d={pathOf(city, r.map(ll))} {...stroke} stroke="#0E1317" strokeWidth={6} opacity={0.5} />
-          <path d={pathOf(city, r.map(ll))} {...stroke} stroke="#fff" strokeWidth={4.5} />
+          <path d={pathOf(city, r.map(ll))} {...stroke} stroke="var(--color-ink)" strokeWidth={6} opacity={0.5} />
+          <path d={pathOf(city, r.map(ll))} {...stroke} stroke="var(--color-paper)" strokeWidth={4.5} />
         </g>
       ))}
       {net.geo.roads.map((r) => (
-        <path key={r.name} d={pathOf(city, r.path.map(ll))} {...stroke} stroke="#0E1317" strokeWidth={1} opacity={0.25} />
+        <path key={r.name} d={pathOf(city, r.path.map(ll))} {...stroke} stroke="var(--color-ink)" strokeWidth={1} opacity={0.25} />
       ))}
       <g ref={labels} fontSize="0.4">
         {net.geo.labels.map((l) => {
           const p = project(city, ll(l.at));
           return (
-            <text key={l.text} x={p.x} y={-p.y} textAnchor="middle" fill="#5B6670" className="num" style={{ letterSpacing: '0.12em' }}>
+            <text key={l.text} x={p.x} y={-p.y} textAnchor="middle" fill="var(--color-soft)" className="num" style={{ letterSpacing: '0.12em' }}>
               {l.text}
             </text>
           );
@@ -187,34 +187,34 @@ export default function FlatMap({ model, hud, onPick }: RendererProps) {
         {net.lines.map((l) => (
           <path
             key={l.id} d={pathOf(city, l.track.map((s) => net.stops[s]))} {...stroke}
-            stroke={faded ? '#0E1317' : MODES[l.mode].color}
+            stroke={faded ? 'var(--color-ink)' : MODES[l.mode].color}
             strokeWidth={l.mode === 'bus' ? 1 : 2} strokeDasharray={l.mode === 'bus' ? '5 3' : undefined}
           />
         ))}
-        <path d={dots(city, stops)} {...stroke} stroke="#0E1317" strokeWidth={5} strokeLinecap="round" />
-        <path d={dots(city, stops)} {...stroke} stroke="#fff" strokeWidth={3} strokeLinecap="round" />
+        <path d={dots(city, stops)} {...stroke} stroke="var(--color-ink)" strokeWidth={5} strokeLinecap="round" />
+        <path d={dots(city, stops)} {...stroke} stroke="var(--color-paper)" strokeWidth={3} strokeLinecap="round" />
       </g>
-      <path ref={vehicles} {...stroke} stroke="#0E1317" strokeWidth={3.5} strokeLinecap="square" opacity={faded ? 0.35 : 0.9} />
+      <path ref={vehicles} {...stroke} stroke="var(--color-ink)" strokeWidth={3.5} strokeLinecap="square" opacity={faded ? 0.35 : 0.9} />
 
       {[...model.routes].sort((a, b) => Number(a.active) - Number(b.active)).map((r) => (
         <g key={`${r.id}-${r.active}`}>
-          {r.active && <path d={pathOf(city, r.legs.flatMap((l) => l.path))} {...stroke} stroke="#fff" strokeWidth={8} opacity={0.9} />}
+          {r.active && <path d={pathOf(city, r.legs.flatMap((l) => l.path))} {...stroke} stroke="var(--color-paper)" strokeWidth={8} opacity={0.9} />}
           <motion.path
             d={pathOf(city, r.legs.flatMap((l) => l.path))} {...stroke}
-            stroke={r.active ? '#D6342C' : '#9AA3AA'} strokeWidth={r.active ? 3.5 : 2}
+            stroke={r.active ? 'var(--color-deadline)' : '#9AA3AA'} strokeWidth={r.active ? 3.5 : 2}
             initial={{ opacity: r.active ? 0 : 1 }} animate={{ opacity: r.active && model.focusLeg ? 0.45 : 1 }} transition={{ duration: 0.6 }}
           />
-          {r.active && <path d={dots(city, r.legs.slice(1).map((l) => l.from))} {...stroke} stroke="#0E1317" strokeWidth={8} strokeLinecap="round" />}
-          {r.active && <path d={dots(city, r.legs.slice(1).map((l) => l.from))} {...stroke} stroke="#fff" strokeWidth={5} strokeLinecap="round" />}
+          {r.active && <path d={dots(city, r.legs.slice(1).map((l) => l.from))} {...stroke} stroke="var(--color-ink)" strokeWidth={8} strokeLinecap="round" />}
+          {r.active && <path d={dots(city, r.legs.slice(1).map((l) => l.from))} {...stroke} stroke="var(--color-paper)" strokeWidth={5} strokeLinecap="round" />}
         </g>
       ))}
-      {model.focusLeg && <path d={pathOf(city, model.focusLeg.path)} {...stroke} stroke="#D6342C" strokeWidth={5} />}
-      {model.origin && <path d={dots(city, [model.origin])} {...stroke} stroke="#0E1317" strokeWidth={11} strokeLinecap="round" />}
-      {model.origin && <path d={dots(city, [model.origin])} {...stroke} stroke="#fff" strokeWidth={6} strokeLinecap="round" />}
-      {model.dest && <path d={dots(city, [model.dest])} {...stroke} stroke="#0E1317" strokeWidth={11} strokeLinecap="square" />}
+      {model.focusLeg && <path d={pathOf(city, model.focusLeg.path)} {...stroke} stroke="var(--color-deadline)" strokeWidth={5} />}
+      {model.origin && <path d={dots(city, [model.origin])} {...stroke} stroke="var(--color-ink)" strokeWidth={11} strokeLinecap="round" />}
+      {model.origin && <path d={dots(city, [model.origin])} {...stroke} stroke="var(--color-paper)" strokeWidth={6} strokeLinecap="round" />}
+      {model.dest && <path d={dots(city, [model.dest])} {...stroke} stroke="var(--color-ink)" strokeWidth={11} strokeLinecap="square" />}
       <g ref={you} style={{ display: 'none' }}>
-        <circle r="13" fill="none" stroke="#D6342C" className="animate-now" />
-        <circle r="6" fill="#D6342C" stroke="#fff" strokeWidth="2" />
+        <circle r="13" fill="none" stroke="var(--color-deadline)" className="animate-now" />
+        <circle r="6" fill="var(--color-deadline)" stroke="var(--color-paper)" strokeWidth="2" />
       </g>
     </svg>
   );

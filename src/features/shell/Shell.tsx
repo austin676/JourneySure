@@ -53,6 +53,8 @@ export function Shell() {
   const city = useStore((s) => s.city);
   const setCity = useStore((s) => s.setCity);
   const setPalette = useStore((s) => s.setPalette);
+  const theme = useStore((s) => s.theme);
+  const setTheme = useStore((s) => s.setTheme);
   const journeyLive = useStore((s) => s.journey?.status === 'active');
   const model = useStageModel();
   const intro = useStore((s) => s.intro);
@@ -120,15 +122,15 @@ export function Shell() {
       <header inert={intro === 'dive'} className="fixed inset-x-0 top-0 z-40 flex h-14 items-stretch border-b border-ink bg-white">
         <NavLink to="/plan" className="flex items-center gap-2 border-r border-ink px-4 md:px-6" aria-label="JourneySure, plan a journey">
           <svg width="30" height="18" viewBox="0 0 30 18" aria-hidden="true">
-            <path d="M0 14 H8 L15 5 H22" fill="none" stroke="#0E1317" strokeWidth="2" />
-            <path d="M28 0 V18" stroke="#D6342C" strokeWidth="2" />
+            <path d="M0 14 H8 L15 5 H22" fill="none" stroke="currentColor" strokeWidth="2" />
+            <path d="M28 0 V18" stroke="var(--color-deadline)" strokeWidth="2" />
           </svg>
           <span className="text-[17px] font-semibold tracking-tight max-sm:sr-only">JourneySure</span>
         </NavLink>
         <div className="flex items-center border-r border-ink px-3 md:px-4">
           <Segmented<CityId>
             label="City" size="sm" value={city} onChange={switchCity}
-            options={[{ id: 'mumbai', label: 'Mumbai' }, { id: 'pune', label: 'Pune' }]}
+            options={[{ id: 'pune', label: 'Pune' }, { id: 'mumbai', label: 'Mumbai' }]}
           />
         </div>
         <nav aria-label="Main" className="flex items-stretch px-2 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:h-14 max-md:justify-around max-md:border-t max-md:border-ink max-md:bg-white max-md:px-0">
@@ -150,6 +152,16 @@ export function Shell() {
           ))}
         </nav>
         <div className="ml-auto flex items-stretch">
+          <button
+            type="button"
+            onClick={() => setTheme(theme === 'day' ? 'night' : 'day')}
+            aria-pressed={theme === 'night'}
+            aria-label={theme === 'night' ? 'Switch to day drafting sheet' : 'Switch to night blueprint sheet'}
+            className="flex items-center gap-2 border-l border-ink px-3.5 num text-2xs uppercase tracking-wider text-soft transition-colors duration-300 hover:bg-wash hover:text-ink"
+          >
+            <span className={cx('h-2 w-2 border border-ink', theme === 'night' ? 'bg-ink' : 'bg-paper')} aria-hidden="true" />
+            <span className="max-sm:hidden">{theme === 'night' ? 'Night' : 'Day'}</span>
+          </button>
           <button
             type="button" onClick={() => setPalette(true)} aria-label="Search pages and places" aria-keyshortcuts="Control+K Meta+K"
             className="flex items-center gap-3 border-l border-ink px-4 text-[14px] text-soft transition-colors duration-300 hover:bg-wash hover:text-ink"

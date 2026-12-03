@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import type { Mode } from '@/engine/types';
-import { MODES } from './modes';
+import { MODES, riskTone } from './modes';
 
 export const cx = (...c: (string | false | null | undefined)[]): string => c.filter(Boolean).join(' ');
 export const EASE = [0.22, 0.8, 0.24, 1] as const;
@@ -27,8 +27,8 @@ export function Button({ tone = 'line', size = 'md', className, type = 'button',
       className={cx(
         'inline-flex shrink-0 items-center justify-center gap-2 border whitespace-nowrap transition-colors duration-300 ease-damp',
         size === 'md' ? 'h-12 px-6 text-[15px]' : 'h-8 px-3 text-[13px]',
-        tone === 'primary' && 'border-now bg-now font-medium text-white enabled:hover:border-ink enabled:hover:bg-ink',
-        tone === 'line' && 'border-ink bg-white enabled:hover:bg-ink enabled:hover:text-white',
+        tone === 'primary' && 'border-now bg-now font-medium text-[#FFFFFF] enabled:hover:border-ink enabled:hover:bg-ink enabled:hover:text-paper',
+        tone === 'line' && 'border-ink bg-white enabled:hover:bg-ink enabled:hover:text-paper',
         tone === 'quiet' && 'border-transparent bg-transparent px-0 underline decoration-1 underline-offset-4 enabled:hover:decoration-2',
         'disabled:border-hair disabled:bg-wash disabled:text-soft',
         className,
@@ -41,21 +41,22 @@ export function Button({ tone = 'line', size = 'md', className, type = 'button',
 export function ModeTag({ mode, label, className }: { mode: Mode; label?: string; className?: string }) {
   const m = MODES[mode];
   return (
-    <span className={cx('inline-flex h-5 shrink-0 items-center gap-1.5 border border-hair bg-white pr-1.5 text-ink num text-2xs', className)}>
-      <svg width="4" height="18" aria-hidden="true">
-        <line x1="2" y1="0" x2="2" y2="18" stroke={m.color} strokeWidth="4" strokeDasharray={m.dash} />
-      </svg>
+    <span
+      className={cx('inline-flex h-5 shrink-0 items-center px-1.5 font-medium num text-2xs tracking-tight', className)}
+      style={{ backgroundColor: m.color, color: m.tagText }}
+    >
       {label ?? m.code}
     </span>
   );
 }
 
-/** Thin on-time bar. */
+/** Thin on-time bar using the semantic risk scale. */
 export function RiskBar({ p, className }: { p: number; className?: string }) {
+  const tone = riskTone(p);
   return (
     <div className={cx('relative h-[3px] w-full bg-hair', className)} role="img" aria-label={`${percent(p)} chance of arriving on time`}>
       <motion.div
-        className="absolute inset-y-0 left-0 bg-ink"
+        className={cx('absolute inset-y-0 left-0', tone.bgClass)}
         initial={false}
         animate={{ width: `${p * 100}%` }}
         transition={{ duration: 0.7, ease: EASE }}
@@ -102,7 +103,7 @@ export function Segmented<T extends string | number>({ label, value, options, on
           className={cx(
             'flex-1 border-l border-ink whitespace-nowrap transition-colors duration-300 ease-damp first:border-l-0 focus-visible:relative focus-visible:z-10',
             size === 'md' ? 'h-10 px-3 text-[13px]' : 'h-8 px-2.5 text-[13px]',
-            o.id === value ? 'bg-ink text-white' : 'hover:bg-wash',
+            o.id === value ? 'bg-ink text-paper' : 'hover:bg-wash',
           )}
         >
           {o.label}

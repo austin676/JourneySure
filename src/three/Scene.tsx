@@ -23,8 +23,11 @@ const at = (city: CityId, p: LatLon, y = 0): THREE.Vector3 => {
 };
 const closed = <T,>(ring: T[]): T[] => [...ring, ring[0]];
 const ll = ([lat, lon]: [number, number]): LatLon => ({ lat, lon });
-const INK = '#0E1317';
-const RED = '#D6342C';
+const INK = '#14181F';
+const RED = '#D63027';
+const PAPER_DAY = '#F4F1EA';
+const PAPER_NIGHT = '#0E1A2B';
+const INK_NIGHT = '#7DD3FC';
 const Y_BUS = 0.05;
 const Y_RAIL = 0.07;
 const Y_METRO = 0.2;
@@ -101,9 +104,15 @@ function buildBlocks(city: CityId): THREE.Matrix4[] {
   return out;
 }
 
-/** Paper-white boxes with inked edges and diagonal hatching on the shaded side: one draw call. */
+/** Tinted warm-gray boxes with inked edges and diagonal hatching on the shaded side: one draw call. */
 const blockMaterial = new THREE.ShaderMaterial({
-  uniforms: { uFade: { value: 1 }, uRise: { value: 1 }, uCore: { value: new THREE.Vector2() } },
+  uniforms: {
+    uFade: { value: 1 },
+    uRise: { value: 1 },
+    uCore: { value: new THREE.Vector2() },
+    uBuild: { value: new THREE.Color('#E3DFD7') },
+    uInk: { value: new THREE.Color('#14181F') },
+  },
   vertexShader: /* glsl */ `
     uniform float uRise; uniform vec2 uCore;
     varying vec2 vUv; varying vec3 vN; varying vec3 vSize; varying float vDist; varying vec3 vPos;
@@ -120,24 +129,24 @@ const blockMaterial = new THREE.ShaderMaterial({
       gl_Position = projectionMatrix * mv;
     }`,
   fragmentShader: /* glsl */ `
-    uniform float uFade;
+    uniform float uFade; uniform vec3 uBuild; uniform vec3 uInk;
     varying vec2 vUv; varying vec3 vN; varying vec3 vSize; varying float vDist; varying vec3 vPos;
     void main() {
       vec2 fw = fwidth(vUv);
       vec2 edge = min(vUv, 1.0 - vUv) / max(fw, vec2(1e-5));
       float ink = 1.0 - smoothstep(0.35, 1.25, min(edge.x, edge.y));
       float far = smoothstep(26.0, 62.0, vDist);
-      ink *= mix(0.78, 0.22, far);
+      ink *= mix(0.55, 0.16, far);
       float shade = 0.0;
       if (abs(vN.y) < 0.5) {
         float side = step(0.5, abs(vN.x));
         float k = (vPos.x + vPos.y * 1.6 + vPos.z) * 46.0;
         float w = fwidth(k);
         float hatch = 1.0 - smoothstep(0.0, max(w, 0.18), abs(fract(k) - 0.5) - 0.08);
-        shade = side * hatch * 0.20 * (1.0 - smoothstep(0.35, 0.8, w)) + side * 0.045 + 0.02;
+        shade = side * hatch * 0.18 * (1.0 - smoothstep(0.35, 0.8, w)) + side * 0.055 + 0.025;
       }
       float a = clamp(ink + shade, 0.0, 1.0) * uFade;
-      vec3 col = mix(vec3(1.0), vec3(0.055, 0.075, 0.09), a);
+      vec3 col = mix(uBuild, uInk, a);
       gl_FragColor = vec4(col, 1.0);
     }`,
 });
@@ -170,8 +179,12 @@ function Blocks({ city, quiet }: { city: CityId; quiet: boolean }) {
 
 // ---- ground ---------------------------------------------------------------
 
-const groundShader = (hatch: boolean, spacing = 0.5, ink = 0.17): THREE.ShaderMaterial =>
+const groundShader = (hatch: boolean, spacing = 0.5, ink = 0.14): THREE.ShaderMaterial =>
   new THREE.ShaderMaterial({
+    uniforms: {
+      uBg: { value: new THREE.Color(PAPER_DAY) },
+      uInk: { value: new THREE.Color(INK) },
+    },
     vertexShader: /* glsl */ `
       varying vec3 vPos; varying float vDist;
       void main() {
@@ -182,12 +195,13 @@ const groundShader = (hatch: boolean, spacing = 0.5, ink = 0.17): THREE.ShaderMa
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: /* glsl */ `
+      uniform vec3 uBg; uniform vec3 uInk;
       varying vec3 vPos; varying float vDist;
       float rule(float v) { float w = fwidth(v); return (1.0 - smoothstep(0.0, w * 1.2, abs(fract(v - 0.5) - 0.5))) * (1.0 - smoothstep(0.25, 0.6, w)); }
       void main() {
         float a = ${hatch ? `rule(vPos.z / ${spacing.toFixed(3)}) * ${ink.toFixed(3)}` : 'max(rule(vPos.x), rule(vPos.z)) * 0.08'};
         a *= 1.0 - smoothstep(40.0, 95.0, vDist);
-        gl_FragColor = vec4(mix(vec3(1.0), vec3(0.055, 0.075, 0.09), a), 1.0);
+        gl_FragColor = vec4(mix(uBg, uInk, a), 1.0);
       }`,
   });
 const landMaterial = groundShader(false);
@@ -221,7 +235,7 @@ function riverShape(centre: THREE.Vector3[]): { strip: THREE.BufferGeometry; ban
   return { strip, banks: [left, right] };
 }
 
-function Ground({ city }: { city: CityId }) {
+function Ground({ city, inkColor }: { city: CityId; inkColor: string }) {
   const { geo } = networks[city];
   const coastal = geo.land.length > 0;
   const shapes = useMemo(
@@ -246,16 +260,16 @@ function Ground({ city }: { city: CityId }) {
         </mesh>
       )}
       {geo.land.map((poly, i) => (
-        <Line key={`${city}-l${i}`} points={closed(smoothRing(poly)).map((p) => at(city, ll(p), 0.03))} color={INK} lineWidth={1.4} raycast={() => null} />
+        <Line key={`${city}-l${i}`} points={closed(smoothRing(poly)).map((p) => at(city, ll(p), 0.03))} color={inkColor} lineWidth={1.3} raycast={() => null} />
       ))}
       {rivers.map((r, i) => (
         <group key={`${city}-r${i}`}>
           <mesh geometry={r.strip} material={riverMaterial} raycast={() => null} />
-          {r.banks.map((bank, k) => <Line key={k} points={bank} color={INK} lineWidth={1.1} raycast={() => null} />)}
+          {r.banks.map((bank, k) => <Line key={k} points={bank} color={inkColor} lineWidth={1} raycast={() => null} />)}
         </group>
       ))}
       {geo.roads.map((r) => (
-        <Line key={`${city}-${r.name}`} points={curve(r.path, 0.04)} color={INK} lineWidth={1} transparent opacity={0.4} raycast={() => null} />
+        <Line key={`${city}-${r.name}`} points={curve(r.path, 0.04)} color={inkColor} lineWidth={1} transparent opacity={0.28} raycast={() => null} />
       ))}
     </group>
   );
@@ -274,7 +288,7 @@ function slimMaterial(): { material: THREE.MeshBasicMaterial; slim: { value: num
   return { material, slim };
 }
 
-function Tracks({ city, quiet }: { city: CityId; quiet: boolean }) {
+function Tracks({ city, quiet, night }: { city: CityId; quiet: boolean; night: boolean }) {
   const net = networks[city];
   const tubes = useMemo(
     () => net.lines.filter((l) => l.mode !== 'bus').map((l) => {
@@ -290,8 +304,8 @@ function Tracks({ city, quiet }: { city: CityId; quiet: boolean }) {
   }), [tubes]);
   const drawn = useRef(-1);
   useEffect(() => {
-    for (const t of tubes) t.material.color.set(quiet ? '#B9C0C5' : MODES[t.line.mode].color);
-  }, [tubes, quiet]);
+    for (const t of tubes) t.material.color.set(quiet ? (night ? '#274160' : '#C2BEB6') : MODES[t.line.mode].color);
+  }, [tubes, quiet, night]);
   useFrame(() => {
     const slim = reveal.slim(diveState.progress);
     for (const t of tubes) t.slim.value = slim * t.radius * 0.84;
@@ -311,7 +325,7 @@ function Tracks({ city, quiet }: { city: CityId; quiet: boolean }) {
     <group key={city}>
       {tubes.map(({ line, geometry, material }) => <mesh key={line.id} geometry={geometry} material={material} raycast={() => null} />)}
       {net.lines.filter((l) => l.mode === 'bus').map((l) => (
-        <Line key={l.id} points={l.stops.map((s) => at(city, net.stops[s], Y_BUS))} color={quiet ? '#C9CFD3' : MODES.bus.color} lineWidth={1} dashed dashSize={0.22} gapSize={0.12} raycast={() => null} />
+        <Line key={l.id} points={l.stops.map((s) => at(city, net.stops[s], Y_BUS))} color={quiet ? (night ? '#274160' : '#CBC7BF') : MODES.bus.color} lineWidth={1} dashed dashSize={0.22} gapSize={0.12} raycast={() => null} />
       ))}
     </group>
   );
@@ -696,8 +710,22 @@ export default function Scene({ model, hud, onPick, onFail }: RendererProps & { 
   }, []);
   const { city, live } = model;
   const diving = useStore((s) => s.intro === 'dive');
+  const night = useStore((s) => s.theme === 'night');
   const deadline = useStore((s) => s.drafts[city].deadline);
   const quiet = !diving && model.routes.length > 0;
+  const glRef = useRef<THREE.WebGLRenderer | null>(null);
+  useEffect(() => {
+    const bg = night ? PAPER_NIGHT : PAPER_DAY;
+    const ink = night ? INK_NIGHT : INK;
+    const build = night ? '#162842' : '#E3DFD7';
+    glRef.current?.setClearColor(bg);
+    blockMaterial.uniforms.uBuild.value.set(build);
+    blockMaterial.uniforms.uInk.value.set(ink);
+    for (const mat of [landMaterial, seaMaterial, riverMaterial]) {
+      mat.uniforms.uBg.value.set(bg);
+      mat.uniforms.uInk.value.set(ink);
+    }
+  }, [night]);
   const nodes = useRef(new Map<string, HTMLSpanElement>());
   const { origin, dest } = model;
   const labels = useMemo<LabelSpec[]>(
@@ -717,7 +745,8 @@ export default function Scene({ model, hud, onPick, onFail }: RendererProps & { 
       gl={{ antialias: true, powerPreference: 'high-performance' }}
       flat
       onCreated={({ gl }) => {
-        gl.setClearColor('#ffffff');
+        glRef.current = gl;
+        gl.setClearColor(night ? PAPER_NIGHT : PAPER_DAY);
         gl.domElement.addEventListener('webglcontextlost', () => {
           if (alive.current) onFail();
         });
@@ -732,9 +761,9 @@ export default function Scene({ model, hud, onPick, onFail }: RendererProps & { 
         onFallback={() => setDpr(1)}
       />
       <Rig model={model} hud={hud} />
-      <Ground city={city} />
+      <Ground city={city} inkColor={night ? INK_NIGHT : INK} />
       <Blocks city={city} quiet={quiet} />
-      <Tracks city={city} quiet={quiet} />
+      <Tracks city={city} quiet={quiet} night={night} />
       <Vehicles city={city} live={live} quiet={quiet} />
       <Stops city={city} hud={hud} onPick={onPick} />
       {diving ? (

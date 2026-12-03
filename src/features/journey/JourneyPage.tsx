@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { DisruptionBanner } from '@/components/ui/DisruptionBanner';
 import { Button, cx, DrawnLoader, EASE, Empty, ModeTag, percent, Segmented } from '@/components/ui/kit';
+import { MODES, riskTone } from '@/components/ui/modes';
 import { LegDetail } from '@/components/ui/LegDetail';
 import { TimeScrubber } from '@/components/ui/TimeScrubber';
 import { legLabel, MODE_NAME, toName } from '@/engine/construct';
@@ -139,7 +140,7 @@ function LiveJourney({ journey }: { journey: Journey }) {
                   {journey.dest.name} at <span className="num text-[32px] tracking-[-0.05em]" data-testid="eta">{clock(live.eta)}</span>
                 </h1>
                 <p className="text-right">
-                  <span className="num text-[32px] leading-7 tracking-[-0.05em]" data-testid="live-p">{percent(live.p)}</span>
+                  <span className={cx('num text-[32px] leading-7 font-medium tracking-[-0.05em]', riskTone(live.p).textClass)} data-testid="live-p">{percent(live.p)}</span>
                   <span className="block text-[13px] text-soft">on time</span>
                 </p>
               </div>
@@ -173,11 +174,12 @@ function LiveJourney({ journey }: { journey: Journey }) {
                     role="tab" aria-selected={on} aria-controls="leg-detail" tabIndex={on ? 0 : -1} to={href(l.id)} replace preventScrollReset
                     data-testid="leg-tab"
                     className={cx(
-                      'relative grid grid-cols-[56px_1fr_auto] items-center gap-x-3 border-b border-hair py-2 pr-6 pl-6 transition-colors duration-300',
+                      'relative grid grid-cols-[56px_1fr_auto] items-center gap-x-3 border-b border-hair py-2 pr-6 pl-5 transition-colors duration-300',
                       on ? 'bg-wash' : 'hover:bg-wash',
                     )}
+                    style={{ borderLeft: `3px solid ${MODES[l.mode].color}` }}
                   >
-                    {on && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-ink" />}
+                    {on && <span aria-hidden="true" className="absolute inset-y-0 right-0 w-1 bg-ink" />}
                     <span className={cx('num text-[13px]', i < done && 'text-soft')}>{clock(run.depart)}</span>
                     <span className="min-w-0">
                       <span className="flex items-center gap-2">

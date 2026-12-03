@@ -3,7 +3,8 @@ import { useEffect, useRef } from 'react';
 import { legLabel } from '@/engine/construct';
 import { clock, duration } from '@/engine/time';
 import type { FallbackOption, PendingDecision } from '@/engine/types';
-import { Button, EASE, ModeTag, percent } from './kit';
+import { Button, cx, EASE, ModeTag, percent } from './kit';
+import { MODES, riskTone } from './modes';
 
 interface ListProps {
   options: FallbackOption[];
@@ -18,7 +19,11 @@ export function FallbackList({ options, deadline, stay, onAccept }: ListProps) {
       {options.map((o, i) => {
         const slack = deadline - Math.floor(o.arrive);
         return (
-          <li key={o.id} className="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-1 border-b border-hair py-3">
+          <li
+            key={o.id}
+            className="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-1 border-b border-hair py-3 pl-3"
+            style={{ borderLeft: `3px solid ${MODES[(o.legs.find((l) => l.mode !== 'walk') ?? o.legs[0]).mode].color}` }}
+          >
             <div className="min-w-0">
               <div className="flex flex-wrap gap-2">
                 {o.legs.map((l) => (l.mode === 'walk' && o.legs.length > 1 ? null : <ModeTag key={l.id} mode={l.mode} label={legLabel(l)} />))}
@@ -30,7 +35,7 @@ export function FallbackList({ options, deadline, stay, onAccept }: ListProps) {
               </p>
             </div>
             <div className="flex items-center gap-4">
-              <span className="num text-[22px] tracking-[-0.04em]">{percent(o.p)}</span>
+              <span className={cx('num text-[22px] font-medium tracking-[-0.04em]', riskTone(o.p).textClass)}>{percent(o.p)}</span>
               <Button size="sm" tone={i === 0 && o.p > stay + 0.01 ? 'primary' : 'line'} onClick={() => onAccept(o.id)} aria-label={`Switch to ${o.title}, ${percent(o.p)} on time`}>Switch</Button>
             </div>
           </li>
@@ -64,7 +69,7 @@ export function DisruptionBanner({ pending, deadline, onAccept, onDecline }: Pro
         </div>
         <p className="text-right" aria-label={`On-time chance fell from ${percent(pending.pBefore)} to ${percent(pending.pStay)}`}>
           <span className="num text-[13px] text-soft">{percent(pending.pBefore)} &rarr;</span>{' '}
-          <span className="num text-[28px] leading-8 tracking-[-0.04em]">{percent(pending.pStay)}</span>
+          <span className={cx('num text-[28px] leading-8 font-medium tracking-[-0.04em]', riskTone(pending.pStay).textClass)}>{percent(pending.pStay)}</span>
           <span className="block text-[13px] text-soft">on time if you stay</span>
         </p>
       </div>

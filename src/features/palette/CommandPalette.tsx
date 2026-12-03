@@ -49,7 +49,9 @@ function Palette() {
       [`Switch to ${other === 'pune' ? 'Pune' : 'Mumbai'}`, `/plan?city=${other}`],
     ].map(([label, to]) => ({ id: to, label, note: label.startsWith('Switch') ? 'City' : 'Page', ranges: [], run: go(to) }));
     const on = openingEnabled();
+    const theme = useStore.getState().theme;
     pages.push(
+      { id: 'theme', label: theme === 'night' ? 'Switch to day sheet' : 'Switch to night sheet', note: 'Theme', ranges: [], run: () => useStore.getState().setTheme(theme === 'night' ? 'day' : 'night') },
       { id: 'replay', label: 'Replay the opening', note: 'Action', ranges: [], run: () => useStore.getState().setIntro('dive') },
       { id: 'opening', label: on ? 'Turn the opening off' : 'Turn the opening on', note: 'Setting', ranges: [], run: () => setOpeningEnabled(!on) },
     );
